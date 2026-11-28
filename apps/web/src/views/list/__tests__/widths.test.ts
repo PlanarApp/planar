@@ -18,6 +18,22 @@ describe('PLNRAPP-911 ширины колонок и место под назв�
     expect(autoWidth('priority', [t], ctx)).toBe(32);
     expect(autoWidth('labels', [t], ctx)).toBe(32);
   });
+  it('Git и AI — по замеру содержимого в строках (самое широкое), без постоянных 72/96 px', () => {
+    const a = { id: 'a' } as unknown as TaskView;
+    const b = { id: 'b' } as unknown as TaskView;
+    // не замерены / пустые — минимальная ширина
+    expect(autoWidth('git', [a, b], ctx)).toBe(32);
+    expect(autoWidth('ai', [a], ctx)).toBe(32);
+    const m = new Map([
+      ['git|a', 10],
+      ['git|b', 61],
+      ['aiCost|a', 40.2],
+    ]);
+    const x = { ...ctx, measured: (c: string, id: string) => m.get(`${c}|${id}`) };
+    expect(autoWidth('git', [a, b], x)).toBe(61 + 4);
+    expect(autoWidth('git', [a], x)).toBe(32); // задача b скрыта фильтром — не расширяет
+    expect(autoWidth('aiCost', [a, b], x)).toBe(45);
+  });
   it('метки скрыты уже 1024 px, остальные колонки — до мобильного брейкпоинта 768', () => {
     const cols = ['project', 'labels', 'priority'] as const;
     expect(shownColumns(cols, 1024)).toEqual(cols);

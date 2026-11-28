@@ -70,6 +70,8 @@ const emit = defineEmits<{
   toggle: [];
   edit: [];
   done: [];
+  /** PLNRAPP-911: the content width of a Git/AI cell, px — the list sizes the column by the widest */
+  colWidth: [col: ListColumn, width: number];
 }>();
 const { t, locale } = useI18n();
 const { isMobile } = useBreakpoint();
@@ -124,6 +126,29 @@ watch(
   },
   { immediate: true },
 );
+
+// PLNRAPP-911: the Git (module badges) and AI cells — content the width calculation does not know;
+// the content (w-max, not squeezed by the cell) is measured and reported to the list
+const cellRo =
+  typeof ResizeObserver === 'undefined'
+    ? undefined
+    : new ResizeObserver((es) => {
+        for (const e of es) {
+          const el = e.target as HTMLElement;
+          emit('colWidth', el.dataset.measure as ListColumn, Math.ceil(e.contentRect.width));
+        }
+      });
+const cells = new Map<string, Element>();
+function measure(c: ListColumn, el: unknown) {
+  const old = cells.get(c);
+  if (old === el) return;
+  if (old) cellRo?.unobserve(old);
+  if (el instanceof Element) {
+    cells.set(c, el);
+    cellRo?.observe(el);
+  } else cells.delete(c);
+}
+onBeforeUnmount(() => cellRo?.disconnect());
 
 const ext = useCardExtensions(() => props.task.projectId);
 const columns = computed(() => visibleColumns(props.fields));
@@ -414,8 +439,18 @@ function save() {
         :style="{ width: `${widths?.[c] ?? 112}px` }"
       >
         <!-- в покое — та же рамка, что у кнопки пикера; при наведении на её месте пикер с тем же содержимым -->
-        <AiCell v-if="isAiField(c)" :task="task" :col="c as 'ai'" />
-        <span v-else-if="c === 'git'" class="flex items-center gap-1"
+        <span
+          v-if="isAiField(c)"
+          :ref="(el) => measure(c, el)"
+          :data-measure="c"
+          class="flex w-max shrink-0"
+          ><AiCell :task="task" :col="c as 'ai'"
+        /></span>
+        <span
+          v-else-if="c === 'git'"
+          :ref="(el) => measure(c, el)"
+          data-measure="git"
+          class="flex w-max shrink-0 items-center gap-1"
           ><component :is="x.view" v-for="x in badges" :key="x.key" :task-id="task.id"
         /></span>
         <template v-else-if="(hot || focused) && c !== 'project'">

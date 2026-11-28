@@ -269,7 +269,7 @@ describe('list:groups', () => {
     };
     try {
       // область шире половины окна, но колонки сжали бы название — карточки
-      expect(await at(560, 1000)).toBe('narrow');
+      expect(await at(510, 1000)).toBe('narrow');
       expect(await at(900, 1000)).toBe('wide');
       expect(await at(1200, 1920)).toBe('wide');
     } finally {
@@ -290,6 +290,38 @@ describe('list:groups', () => {
     w.unmount();
     await show({ groupBy: 'none', fields: ['priority'], showSubtasks: true });
     expect(parseInt(width())).toBeGreaterThan(32);
+  });
+  it('PLNRAPP-911 колонки Git и AI — по замеру содержимого строки, пустые — 32 px, а не 72/96', async () => {
+    await db.table('tasks').put(task(1));
+    const ro = globalThis.ResizeObserver;
+    const seen: { cb: ResizeObserverCallback; els: Element[] }[] = [];
+    globalThis.ResizeObserver = class {
+      els: Element[] = [];
+      constructor(cb: ResizeObserverCallback) {
+        seen.push({ cb, els: this.els });
+      }
+      observe(el: Element) {
+        this.els.push(el);
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      await show({ groupBy: 'none', fields: ['git', 'ai'] });
+      const width = (c: string) =>
+        (row('PLN-1').get(`[data-col=${c}]`).element as HTMLElement).style.width;
+      expect(width('git')).toBe('32px');
+      expect(width('ai')).toBe('32px');
+      const git = row('PLN-1').get('[data-measure=git]').element;
+      const obs = seen.find((o) => o.els.includes(git))!;
+      obs.cb([{ target: git, contentRect: { width: 60.4 } } as never], obs as never);
+      await nextTick();
+      // самое широкое содержимое + отступы ячейки px-0.5
+      expect(width('git')).toBe('65px');
+      expect(width('ai')).toBe('32px');
+    } finally {
+      globalThis.ResizeObserver = ro;
+    }
   });
   it('PLNRAPP-817 карточка следует опциям «Вид»: ключ, перенос, имена тегов, пустые поля', async () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true, addEventListener() {} }) as never;
