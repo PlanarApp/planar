@@ -239,6 +239,45 @@ describe('list:groups', () => {
       await show();
     }
   });
+  it('PLNRAPP-911 карточки, когда колонки оставляют названию меньше 160 px; обратно — когда место есть', async () => {
+    await db.table('tasks').put(task(1));
+    const cw = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')!;
+    const iw = window.innerWidth;
+    const fields: ViewOptions['fields'] = [
+      'status',
+      'project',
+      'assignee',
+      'dueDate',
+      'priority',
+      'labels',
+      'git',
+      'ai',
+    ];
+    const at = async (width: number, win: number) => {
+      window.innerWidth = win;
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        value: width,
+      });
+      await show({ groupBy: 'none', fields });
+      const narrow = w.get('[role=grid]').classes().includes('list-narrow');
+      const gaps = row('PLN-1')
+        .findAll('[data-testid=row-cols] > [role=gridcell]')
+        .every((c) => c.classes().includes('px-0.5'));
+      w.unmount();
+      return narrow ? 'narrow' : gaps ? 'wide' : '?';
+    };
+    try {
+      // область шире половины окна, но колонки сжали бы название — карточки
+      expect(await at(560, 1000)).toBe('narrow');
+      expect(await at(900, 1000)).toBe('wide');
+      expect(await at(1200, 1920)).toBe('wide');
+    } finally {
+      window.innerWidth = iw;
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', cw);
+      await show();
+    }
+  });
   it('PLNRAPP-817 карточка следует опциям «Вид»: ключ, перенос, имена тегов, пустые поля', async () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true, addEventListener() {} }) as never;
     resetBreakpoint();
