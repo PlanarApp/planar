@@ -39,13 +39,23 @@ export interface WidthCtx {
   projects: Map<string, string>;
   priority: (p: number) => string;
   locale: string;
+  /** PLNRAPP-911: the content width of a MEASURED column in the task's row, px (the row measures it) */
+  measured?: (col: ListColumn, taskId: string) => number | undefined;
 }
+
+/**
+ * PLNRAPP-911: columns whose content the list does not know (Git — module badges, AI — the activity
+ * source): the row measures the content and reports its width, the column takes the widest one.
+ */
+export const MEASURED = new Set<ListColumn>(['git', 'ai', 'aiCost', 'aiTime']);
 
 /** Column auto-size by row content (as in ClickUp): widest value + cell padding. */
 export function autoWidth(c: ListColumn, tasks: readonly TaskView[], x: WidthCtx): number {
-  if (c === 'git') return 72;
-  if (c === 'ai' || c === 'aiCost' || c === 'aiTime') return 96;
   let w = 0;
+  if (MEASURED.has(c)) {
+    for (const t of tasks) w = Math.max(w, x.measured?.(c, t.id) ?? 0);
+    return clamp(w + 4); // the cell px-0.5; not measured yet / empty — the minimum
+  }
   for (const t of tasks) {
     const v =
       c === 'assignee'

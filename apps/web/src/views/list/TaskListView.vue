@@ -43,7 +43,7 @@ import Row from './Row.vue';
 import { useSelectionReset } from '../selection';
 import { treeOrder } from './tree';
 import { TITLE_MIN, parentWidth, textWidth, titleRoom, useColumnWidths } from './widths';
-import { shownColumns } from './columns';
+import { shownColumns, type ListColumn } from './columns';
 import { useViewSettings, type ViewSettingsSource } from './viewSettings';
 import type { TaskListSource } from './source';
 import { applyMove, planMove } from '../board/plan';
@@ -130,12 +130,23 @@ const {
 const projectNames = useProjectNames();
 // columns: auto-size by content of the tasks shown (after the filter), not of the whole source (PLNRAPP-911)
 const shownTasks = computed(() => groups.value.flatMap((g) => g.tasks));
+// PLNRAPP-911: content widths of the Git/AI cells reported by the rows («col|taskId» → px); kept when a row
+// leaves the virtualizer's window, so the column does not jump on scroll
+const cellWidths = ref(new Map<string, number>());
+const onColWidth = (taskId: string, col: ListColumn, w: number) => {
+  const k = `${col}|${taskId}`;
+  if (cellWidths.value.get(k) === w) return;
+  const m = new Map(cellWidths.value);
+  m.set(k, w);
+  cellWidths.value = m;
+};
 const { widths } = useColumnWidths(columns, shownTasks, () => ({
   labels: new Map((labels.value ?? []).map((l) => [l.id, l.name])),
   labelNames: density.value.showLabelNames,
   projects: projectNames.value,
   priority: (p) => t(`tasks.priority.${p}`),
   locale: locale.value,
+  measured: (col, id) => cellWidths.value.get(`${col}|${id}`),
 }));
 const passes = useTaskFilter(
   useWidenedFilter(() => props.filter),
@@ -910,6 +921,7 @@ watch(
                 @click="onRowClick(it, $event)"
                 @toggle="sel.toggle(it.task.id)"
                 @edit="startEdit(it.id)"
+                @col-width="(c, w) => onColWidth(it.task.id, c, w)"
                 @done="
                   editing = null;
                   scroller?.focus();
