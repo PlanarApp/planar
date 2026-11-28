@@ -99,6 +99,16 @@ export function useColumnWidths(
 export const TITLE_MIN = 160;
 
 /**
+ * PLNRAPP-911: width of the parent label in the name's cell of Row.vue (min-w-20 max-w-48, text-xs:
+ * key, gap-1, title, gap-1, «›») plus gap-1 before the name. The label shrinks together with the name,
+ * so its full width is subtracted — the name gets at least the rest.
+ */
+export function parentWidth(p: { key: string; title: string }): number {
+  const natural = textWidth(p.key, 12) + 4 + textWidth(p.title, 12) + 4 + textWidth('›', 12);
+  return Math.ceil(Math.min(192, Math.max(80, natural))) + 4;
+}
+
+/**
  * PLNRAPP-911: room left for the name in the wide row (the layout of Row.vue), px.
  * area — list width; cols — widths of the columns shown; depth/fold/status — what stands before the name;
  * extra — the key, the parent label, the blocked icon in the name's cell.

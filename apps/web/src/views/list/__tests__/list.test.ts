@@ -278,6 +278,19 @@ describe('list:groups', () => {
       await show();
     }
   });
+  it('PLNRAPP-911 ширина колонок — по задачам после фильтра, скрытые задачи её не растягивают', async () => {
+    const p = task(1, { rank: rank(1), priority: 0 });
+    const kid = task(2, { rank: rank(2), parentId: p.id, priority: 1 });
+    await db.table('tasks').bulkPut([p, kid]);
+    const width = () =>
+      (row('PLN-1').get('[data-col=priority]').element as HTMLElement).style.width;
+    await show({ groupBy: 'none', fields: ['priority'] });
+    // подзадача с приоритетом скрыта: колонка — по пустому значению
+    expect(width()).toBe('32px');
+    w.unmount();
+    await show({ groupBy: 'none', fields: ['priority'], showSubtasks: true });
+    expect(parseInt(width())).toBeGreaterThan(32);
+  });
   it('PLNRAPP-817 карточка следует опциям «Вид»: ключ, перенос, имена тегов, пустые поля', async () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true, addEventListener() {} }) as never;
     resetBreakpoint();

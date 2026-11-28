@@ -42,7 +42,7 @@ import {
 import Row from './Row.vue';
 import { useSelectionReset } from '../selection';
 import { treeOrder } from './tree';
-import { TITLE_MIN, textWidth, titleRoom, useColumnWidths } from './widths';
+import { TITLE_MIN, parentWidth, textWidth, titleRoom, useColumnWidths } from './widths';
 import { shownColumns } from './columns';
 import { useViewSettings, type ViewSettingsSource } from './viewSettings';
 import type { TaskListSource } from './source';
@@ -128,8 +128,9 @@ const {
   }),
 });
 const projectNames = useProjectNames();
-// columns: auto-size by content
-const { widths } = useColumnWidths(columns, all, () => ({
+// columns: auto-size by content of the tasks shown (after the filter), not of the whole source (PLNRAPP-911)
+const shownTasks = computed(() => groups.value.flatMap((g) => g.tasks));
+const { widths } = useColumnWidths(columns, shownTasks, () => ({
   labels: new Map((labels.value ?? []).map((l) => [l.id, l.name])),
   labelNames: density.value.showLabelNames,
   projects: projectNames.value,
@@ -471,7 +472,7 @@ const squeezed = computed(() => {
     if (it.kind !== 'task') continue;
     const extra =
       (key ? textWidth(it.task.key, 12) + 4 : 0) +
-      (it.parent ? 84 : 0) + // parent label min-w-20 + gap-1
+      (it.parent ? parentWidth(it.parent) : 0) + // parent label: up to max-w-48
       (blocked.value.has(it.task.id) ? 20 : 0);
     const room = titleRoom(areaW.value, {
       cols,
