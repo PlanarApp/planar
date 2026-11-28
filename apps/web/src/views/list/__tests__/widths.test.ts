@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { shownColumns } from '../columns';
+import { TITLE_MIN, autoWidth, titleRoom } from '../widths';
+import type { TaskView } from '../../../tasks';
+
+const ctx = {
+  labels: new Map<string, string>(),
+  labelNames: false,
+  projects: new Map<string, string>(),
+  priority: () => 'High',
+  locale: 'ru',
+};
+
+describe('PLNRAPP-911 ширины колонок и место под название', () => {
+  it('пустая колонка — по иконке, без запаса до 64 px', () => {
+    const t = { assigneeIds: [], labelIds: [], priority: 0 } as unknown as TaskView;
+    expect(autoWidth('assignee', [t], ctx)).toBe(32);
+    expect(autoWidth('priority', [t], ctx)).toBe(32);
+    expect(autoWidth('labels', [t], ctx)).toBe(32);
+  });
+  it('метки скрыты уже 1024 px, остальные колонки — до мобильного брейкпоинта 768', () => {
+    const cols = ['project', 'labels', 'priority'] as const;
+    expect(shownColumns(cols, 1024)).toEqual(cols);
+    expect(shownColumns(cols, 1023)).toEqual(['project', 'priority']);
+    expect(shownColumns(cols, 767)).toEqual([]);
+  });
+  it('место под название — ширина строки минус колонки, отступы и элементы перед названием', () => {
+    const o = { cols: [100, 100], status: true, depth: 0, fold: false, extra: 0 };
+    // 28 отступов + чекбокс 16 + меню 28 + статус 28 + колонки 200 + 4 зазора по 8
+    expect(titleRoom(600, o)).toBe(600 - 28 - 16 - 28 - 28 - 200 - 32);
+    // подзадача: отступ глубины и шеврон
+    expect(titleRoom(600, { ...o, depth: 2, fold: true })).toBe(titleRoom(600, o) - 40 - 12 - 16);
+    expect(titleRoom(600, { ...o, extra: 50 })).toBe(titleRoom(600, o) - 50);
+    expect(TITLE_MIN).toBe(160);
+  });
+});

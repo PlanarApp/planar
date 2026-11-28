@@ -27,9 +27,11 @@ export function textWidth(s: string, px = 14): number {
   return w;
 }
 
-const MIN = 64;
+// PLNRAPP-911: a column is as wide as its value (+ the picker frame px-1.5 and the cell px-0.5 in Row.vue),
+// an empty value — an icon of 16 px; no extra room — the columns stand close to each other
+const MIN = 32;
 const MAX = 360;
-const clamp = (n: number) => Math.round(Math.min(MAX, Math.max(MIN, n)));
+const clamp = (n: number) => Math.ceil(Math.min(MAX, Math.max(MIN, n)));
 
 export interface WidthCtx {
   labels: Map<string, string>;
@@ -91,6 +93,28 @@ export function useColumnWidths(
     ) as Record<ListColumn, number>;
   });
   return { widths };
+}
+
+/** PLNRAPP-911: below this room for the name the list switches to cards (the name is unreadable). */
+export const TITLE_MIN = 160;
+
+/**
+ * PLNRAPP-911: room left for the name in the wide row (the layout of Row.vue), px.
+ * area — list width; cols — widths of the columns shown; depth/fold/status — what stands before the name;
+ * extra — the key, the parent label, the blocked icon in the name's cell.
+ */
+export function titleRoom(
+  area: number,
+  o: { cols: readonly number[]; status: boolean; depth: number; fold: boolean; extra: number },
+): number {
+  // checkbox cell w-4, menu «…» size-7; then the optional items
+  const parts = [16, 28];
+  if (o.depth) parts.push(o.depth * 20);
+  if (o.fold) parts.push(12); // fold chevron size-5 with -mx-1 or its spacer w-3
+  if (o.status) parts.push(28); // compact status picker: 16 px icon + px-1.5
+  if (o.cols.length) parts.push(o.cols.reduce((s, w) => s + w, 0));
+  // gap-2 between the row items (the name's cell is one more item), padding pl-4 pr-3
+  return area - 28 - parts.reduce((s, w) => s + w, 0) - 8 * parts.length - o.extra;
 }
 
 export type { Row };

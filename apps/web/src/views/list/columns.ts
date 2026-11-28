@@ -26,5 +26,8 @@ export const COLUMN_CLASS: Record<ListColumn, string> = {
   aiCost: 'max-md:hidden',
   aiTime: 'max-md:hidden',
 };
+/** PLNRAPP-911: the columns COLUMN_CLASS leaves at a window width (md = 768, lg = 1024) */
+export const shownColumns = (cols: readonly ListColumn[], windowW: number): ListColumn[] =>
+  cols.filter((c) => windowW >= (c === 'labels' ? 1024 : 768));
 export const visibleColumns = (fields: readonly TaskField[]): ListColumn[] =>
   LIST_COLUMNS.filter((c) => fields.includes(c));

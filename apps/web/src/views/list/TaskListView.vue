@@ -42,7 +42,8 @@ import {
 import Row from './Row.vue';
 import { useSelectionReset } from '../selection';
 import { treeOrder } from './tree';
-import { useColumnWidths } from './widths';
+import { TITLE_MIN, textWidth, titleRoom, useColumnWidths } from './widths';
+import { shownColumns } from './columns';
 import { useViewSettings, type ViewSettingsSource } from './viewSettings';
 import type { TaskListSource } from './source';
 import { applyMove, planMove } from '../board/plan';
@@ -449,14 +450,41 @@ const rowH = computed(() => (isMobile.value ? 44 : 32));
 // half of the window: the task sidebar is open, a small window); the card is measured by the virtualizer
 const areaW = ref(0);
 const half = ref(0);
+const winW = ref(0);
 let ro: ResizeObserver | undefined;
 const fit = () => {
   const el = scroller.value;
   if (!el) return;
   areaW.value = el.clientWidth;
-  half.value = window.innerWidth / 2;
+  winW.value = window.innerWidth;
+  half.value = winW.value / 2;
 };
-const narrow = computed(() => areaW.value > 0 && areaW.value < half.value);
+// PLNRAPP-911: the columns would squeeze the name below TITLE_MIN in some row (deep subtask, parent label,
+// key) — the whole list is cards; the room is counted for the columns shown at this window width
+const squeezed = computed(() => {
+  if (asCards.value || !areaW.value) return false;
+  const cols = shownColumns(columns.value, winW.value).map((c) => widths.value[c]);
+  const status = listFields.value.includes('status');
+  const key = density.value.showKey;
+  let min = Infinity;
+  for (const it of items.value) {
+    if (it.kind !== 'task') continue;
+    const extra =
+      (key ? textWidth(it.task.key, 12) + 4 : 0) +
+      (it.parent ? 84 : 0) + // parent label min-w-20 + gap-1
+      (blocked.value.has(it.task.id) ? 20 : 0);
+    const room = titleRoom(areaW.value, {
+      cols,
+      status,
+      depth: it.depth,
+      fold: it.childCount !== undefined,
+      extra,
+    });
+    if (room < min) min = room;
+  }
+  return min < TITLE_MIN;
+});
+const narrow = computed(() => areaW.value > 0 && (areaW.value < half.value || squeezed.value));
 watch(scroller, (el) => {
   ro?.disconnect();
   if (el && typeof ResizeObserver !== 'undefined') {

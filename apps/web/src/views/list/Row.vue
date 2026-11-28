@@ -410,7 +410,7 @@ function save() {
         :key="c"
         role="gridcell"
         :data-col="c"
-        :class="['flex h-full shrink-0 items-center overflow-hidden px-1', COLUMN_CLASS[c]]"
+        :class="['flex h-full shrink-0 items-center overflow-hidden px-0.5', COLUMN_CLASS[c]]"
         :style="{ width: `${widths?.[c] ?? 112}px` }"
       >
         <!-- в покое — та же рамка, что у кнопки пикера; при наведении на её месте пикер с тем же содержимым -->
