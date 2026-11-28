@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { shownColumns } from '../columns';
-import { TITLE_MIN, autoWidth, titleRoom } from '../widths';
+import { TITLE_MIN, autoWidth, parentWidth, textWidth, titleRoom } from '../widths';
 import type { TaskView } from '../../../tasks';
 
 const ctx = {
@@ -32,5 +32,14 @@ describe('PLNRAPP-911 ширины колонок и место под назв�
     expect(titleRoom(600, { ...o, depth: 2, fold: true })).toBe(titleRoom(600, o) - 40 - 12 - 16);
     expect(titleRoom(600, { ...o, extra: 50 })).toBe(titleRoom(600, o) - 50);
     expect(TITLE_MIN).toBe(160);
+  });
+  it('метка родителя — по своему тексту в пределах min-w-20…max-w-48, плюс зазор', () => {
+    expect(parentWidth({ key: 'A-1', title: '' })).toBe(80 + 4);
+    expect(parentWidth({ key: 'PLNRAPP-179', title: 'Интеграция с GitHub и много текста' })).toBe(
+      192 + 4,
+    );
+    const mid = { key: 'A-1', title: 'Родитель средний' };
+    const natural = textWidth(mid.key, 12) + 4 + textWidth(mid.title, 12) + 4 + textWidth('›', 12);
+    expect(parentWidth(mid)).toBe(Math.ceil(natural) + 4);
   });
 });
