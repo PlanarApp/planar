@@ -44,6 +44,37 @@ describe('tasks:ops', () => {
     expect(await db.table('taskAssignees').where('taskId').equals(a).count()).toBe(1);
     expect(await db.table('taskLabels').where('taskId').equals(a).count()).toBe(1);
   });
+  it('PLNRAPP-922: createTask с датами и временем; время без даты отбрасывается', async () => {
+    const a = await createTask({
+      ...base,
+      title: 'a',
+      startDate: '2026-12-01',
+      startTime: '09:00',
+      dueDate: '2026-12-05',
+      dueTime: '15:30',
+      dueRemindMin: 30,
+    });
+    expect(await db.table('tasks').get(a)).toMatchObject({
+      startDate: '2026-12-01',
+      startTime: '09:00',
+      dueDate: '2026-12-05',
+      dueTime: '15:30',
+      dueRemindMin: 30,
+    });
+    // the date cleared in the picker, its time left in the form state
+    const b = await createTask({
+      ...base,
+      title: 'b',
+      dueDate: null,
+      dueTime: '15:30',
+      dueRemindMin: 5,
+    });
+    expect(await db.table('tasks').get(b)).toMatchObject({
+      dueDate: null,
+      dueTime: null,
+      dueRemindMin: null,
+    });
+  });
   it('moveTask меняет статус и rank', async () => {
     const a = await createTask({ ...base, title: 'a' });
     const b = await createTask({ ...base, title: 'b' });

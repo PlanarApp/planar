@@ -28,6 +28,8 @@ export {
   deleteTask,
   archiveTask,
   restoreTask,
+  noDates,
+  type TaskDates,
 } from './ops';
 export { canAdmin, useProjectAdmin, useRoleIn } from './admin';
 export { moveMenu, useMoveSpaces } from './moveTargets';

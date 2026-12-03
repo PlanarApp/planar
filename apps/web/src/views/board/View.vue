@@ -9,6 +9,7 @@ import {
   useScopeTasks,
   updateTask,
   useStatuses,
+  type TaskDates,
 } from '../../tasks';
 import {
   createStatus,
@@ -341,7 +342,7 @@ watch(
   () => (focusedId.value = null),
 );
 
-function add(key: string, title: string) {
+function add(key: string, title: string, dates: TaskDates) {
   const by = props.options.groupBy;
   const target = props.scope?.createIn;
   const statusId = target
@@ -360,6 +361,7 @@ function add(key: string, title: string) {
     projectId: target?.projectId ?? props.projectId,
     statusId,
     title,
+    ...dates,
     ...(by === 'priority' && { priority: Number(key) }),
     ...(props.scope?.createAssigneeId && { assigneeIds: [props.scope.createAssigneeId] }),
     ...(by === 'assignee' && key !== 'none' && { assigneeIds: [key] }),
@@ -435,7 +437,7 @@ function add(key: string, title: string) {
           :no-add="!!scope && !scope.createIn"
           @toggle="toggle(g.key)"
           @open="openTask"
-          @add="add(g.key, $event)"
+          @add="(title: string, dates: TaskDates) => add(g.key, title, dates)"
           :group-size="groupSize"
           @drag-start="dragStart"
           @move="move"

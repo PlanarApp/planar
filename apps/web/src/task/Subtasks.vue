@@ -3,7 +3,15 @@ import { computed, ref, watch } from 'vue';
 import { ChevronRight, UserPlus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import type { Row } from '@planar/shared';
-import { AssigneePicker, StatusPicker, createTask, useMembers, type TaskView } from '../tasks';
+import {
+  AssigneePicker,
+  StatusPicker,
+  TaskDatesPicker,
+  createTask,
+  noDates,
+  useMembers,
+  type TaskView,
+} from '../tasks';
 import { AvatarStack, Input } from '../ui';
 import { avatarSrc } from '../pickers';
 import { useSubtasks } from './queries';
@@ -51,6 +59,7 @@ watch(
   { immediate: true },
 );
 const newAssignees = ref<string[]>([]);
+const newDates = ref(noDates()); // PLNRAPP-922: stays for the next subtasks, as the status
 const newPeople = computed(() =>
   newAssignees.value
     .map((id) => members.value?.find((m) => m.id === id))
@@ -68,6 +77,7 @@ async function add() {
     title: s,
     parentId: props.task.id,
     ...(newAssignees.value.length && { assigneeIds: [...newAssignees.value] }),
+    ...newDates.value,
   });
 }
 </script>
@@ -142,6 +152,13 @@ async function add() {
           <UserPlus v-else :size="16" class="text-fg-muted" />
         </template>
       </AssigneePicker>
+      <TaskDatesPicker
+        v-model:start="newDates.startDate"
+        v-model:due="newDates.dueDate"
+        v-model:start-time="newDates.startTime"
+        v-model:due-time="newDates.dueTime"
+        v-model:due-remind-min="newDates.dueRemindMin"
+      />
     </form>
   </section>
 </template>

@@ -7,7 +7,13 @@ import type { Rect, Virtualizer } from '@tanstack/vue-virtual';
 import { VueDraggable } from 'vue-draggable-plus';
 import { ChevronsLeft, Plus } from '@lucide/vue';
 import type { Row } from '@planar/shared';
-import type { TaskGroup, TaskView } from '../../tasks';
+import {
+  TaskDatesPicker,
+  noDates,
+  type TaskDates,
+  type TaskGroup,
+  type TaskView,
+} from '../../tasks';
 import { Input } from '../../ui';
 import type { CardCol } from './CardField.vue';
 import TaskCard from '../list/TaskCard.vue';
@@ -50,7 +56,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   toggle: [];
   open: [key: string];
-  add: [title: string];
+  add: [title: string, dates: TaskDates];
   move: [id: string, from: string, to: string, beforeId: string | null];
   dragStart: [id: string];
 }>();
@@ -189,12 +195,19 @@ async function startAdd() {
   form.value?.querySelector('input')?.focus();
 }
 const title = ref('');
+const dates = ref(noDates()); // PLNRAPP-922: the dates picker of the task card
+const datesOpen = ref(false);
 function submit() {
   const v = title.value.trim();
-  if (v) emit('add', v);
+  if (v) emit('add', v, dates.value);
   title.value = '';
+  dates.value = noDates();
   adding.value = false;
 }
+// leaving the form submits it, but not into the dates picker (its popover is outside the form); deferred: a tap on
+// the picker button blurs the input before the click opens the picker
+const leave = () =>
+  setTimeout(() => !datesOpen.value && !form.value?.contains(document.activeElement) && submit());
 </script>
 
 <template>
@@ -254,12 +267,20 @@ function submit() {
       <form
         v-if="adding"
         ref="form"
-        class="mb-2"
+        class="mb-2 flex items-center gap-1"
         @submit.prevent="submit"
         @keydown.esc="adding = false"
-        @focusout="submit"
+        @focusout="leave"
       >
-        <Input v-model="title" :label="t('board.newTitle')" hide-label />
+        <Input v-model="title" class="min-w-0 flex-1" :label="t('board.newTitle')" hide-label />
+        <TaskDatesPicker
+          v-model:open="datesOpen"
+          v-model:start="dates.startDate"
+          v-model:due="dates.dueDate"
+          v-model:start-time="dates.startTime"
+          v-model:due-time="dates.dueTime"
+          v-model:due-remind-min="dates.dueRemindMin"
+        />
       </form>
       <VueDraggable
         :model-value="rows.items"

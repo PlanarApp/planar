@@ -9,6 +9,7 @@ import { domainMutators } from '@planar/shared';
 import { ids, reset, task, until } from '../../tasks/__tests__/data';
 import { db, registerMutators, startSync, stopSync } from '../../sync';
 import { updateTask } from '../../tasks';
+import { localToday } from '../../views/filter';
 
 const { router } = vi.hoisted(() => ({ router: { current: undefined as never } }));
 vi.mock('../../router', async () => {
@@ -234,6 +235,19 @@ describe('cmd:quick-create — описание (PLNRAPP-683)', () => {
     const t = await created();
     expect(t).toBeTruthy();
     expect(t.description).toBeNull();
+  });
+  it('PLNRAPP-922: срок — выбор дат из карточки задачи, пресет «Завтра» сохраняется в задачу', async () => {
+    quickCreate(ids.project);
+    await until(() => !!q('[data-testid=task-dates]'));
+    await setTitle();
+    q<HTMLElement>('[data-testid=task-dates]')!.click();
+    await until(() => !!q('[data-testid=day-options-tomorrow]'));
+    expect(q('[data-testid=task-start-time]')).toBeNull(); // the start date first, then its time
+    q<HTMLElement>('[data-testid=day-options-tomorrow]')!.click();
+    await submit();
+    const t = await created();
+    expect(t.dueDate).toBe(localToday(1));
+    expect(t.startDate).toBeNull();
   });
   it('«+ Описание» разворачивает редактор без вложений', async () => {
     quickCreate(ids.project);

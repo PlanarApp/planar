@@ -13,6 +13,7 @@ import { ids, reset, task, until } from '../../../tasks/__tests__/data';
 import { resetBreakpoint } from '../../../ui';
 import { openTask, useSelection } from '../..';
 import View from '../View.vue';
+import { localToday } from '../../filter';
 import { applyMove, boardColumns, planMove } from '../plan';
 
 vi.mock('../..', async (orig) => ({ ...(await orig<object>()), openTask: vi.fn() }));
@@ -489,6 +490,26 @@ describe('board:create', () => {
     const made = (await db.table('tasks').toArray()).find((t) => t.title === 'Новая');
     expect(made.statusId).toBe(ids.todo);
     expect(made.rank > 'a1').toBe(true);
+  });
+  it('PLNRAPP-922: срок из выбора дат; уход фокуса в выбор не закрывает форму', async () => {
+    await db.table('tasks').put(task(1, { rank: 'a1' }));
+    const w = mountView();
+    await until(() => w.findAll('article').length === 1 || undefined);
+    await w.get('[data-column] [data-testid=column-add]').trigger('click');
+    await w.get('[data-column] form input').setValue('Со сроком');
+    await w.get('[data-column] form [data-testid=task-dates]').trigger('click');
+    await until(() => document.querySelector('[data-testid=day-options-tomorrow]') || undefined);
+    await w.get('[data-column] form').trigger('focusout');
+    await new Promise((r) => setTimeout(r));
+    expect(w.find('[data-column] form').exists()).toBe(true);
+    document.querySelector<HTMLElement>('[data-testid=day-options-tomorrow]')!.click();
+    await flushPromises();
+    await w.get('[data-column] form').trigger('submit');
+    const made = await until(async () =>
+      (await db.table('tasks').toArray()).find((t) => t.title === 'Со сроком'),
+    );
+    expect(made.dueDate).toBe(localToday(1));
+    w.unmount();
   });
 });
 
