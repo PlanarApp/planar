@@ -9,8 +9,10 @@ import {
   AssigneePicker,
   PriorityPicker,
   StatusPicker,
+  TaskDatesPicker,
   createTask,
   deleteTask,
+  noDates,
   setAssignees,
   updateTask,
   useLabels,
@@ -711,6 +713,14 @@ const newMenu = computed<MenuItem[]>(() => {
 // --- quick creation
 const creating = ref<string | null>(null);
 const newTitle = ref('');
+const newDates = ref(noDates()); // PLNRAPP-922: the dates picker of the task card
+const datesOpen = ref(false);
+// an empty field closes on leaving, but not into the dates picker; deferred: a tap on the picker button blurs the input first
+const leaveCreate = () =>
+  setTimeout(() => {
+    const inRow = document.activeElement?.closest('[data-create]');
+    if (!newTitle.value && !datesOpen.value && !inRow) creating.value = null;
+  });
 const defaultStatus = computed(() => {
   const st = statuses.value ?? [];
   return (st.find((s) => s.category === 'todo') ?? st[0])?.id;
@@ -718,6 +728,7 @@ const defaultStatus = computed(() => {
 
 async function startCreate(key: string) {
   creating.value = key;
+  newDates.value = noDates();
   await nextTick();
   scroller.value?.querySelector<HTMLInputElement>('[data-create] input')?.focus();
 }
@@ -736,11 +747,14 @@ async function submitCreate(g?: TaskGroup) {
       )
     : (by === 'status' && k) || defaultStatus.value;
   if (!title || !statusId) return;
+  const dates = newDates.value;
   newTitle.value = '';
+  newDates.value = noDates();
   await (props.source.create ?? createTask)({
     projectId: target?.projectId ?? props.projectId,
     statusId,
     title,
+    ...dates,
     ...(by === 'priority' && k && { priority: Number(k) }),
     ...(props.scope?.createAssigneeId && { assigneeIds: [props.scope.createAssigneeId] }),
     ...(by === 'assignee' && k && { assigneeIds: [k] }),
@@ -781,14 +795,22 @@ watch(
       :description="t('list.emptyHint')"
     >
       <template #actions>
-        <div v-if="creating === ''" data-create class="w-64">
+        <div v-if="creating === ''" data-create class="flex w-72 items-center gap-1">
           <Input
             v-model="newTitle"
+            class="min-w-0 flex-1"
             :label="t('list.newTaskTitle')"
             hide-label
             :placeholder="t('list.newTask')"
             @keydown.enter="submitCreate()"
             @keydown.esc="creating = null"
+          />
+          <TaskDatesPicker
+            v-model:start="newDates.startDate"
+            v-model:due="newDates.dueDate"
+            v-model:start-time="newDates.startTime"
+            v-model:due-time="newDates.dueTime"
+            v-model:due-remind-min="newDates.dueRemindMin"
           />
         </div>
         <template v-else>
@@ -934,16 +956,25 @@ watch(
                 data-create
                 class="flex h-full items-center border-b border-border px-3 pl-10 max-md:pl-3"
               >
-                <input
-                  v-if="creating === it.group.key"
-                  v-model="newTitle"
-                  :aria-label="t('list.newTaskTitle')"
-                  :placeholder="t('list.newTask')"
-                  class="h-7 w-full rounded-md border border-border-strong bg-bg px-2 text-sm outline-none focus-visible:ring-2 ring-focus"
-                  @keydown.enter.prevent="submitCreate(it.group)"
-                  @keydown.esc.prevent="creating = null"
-                  @blur="!newTitle && (creating = null)"
-                />
+                <template v-if="creating === it.group.key">
+                  <input
+                    v-model="newTitle"
+                    :aria-label="t('list.newTaskTitle')"
+                    :placeholder="t('list.newTask')"
+                    class="h-7 w-full rounded-md border border-border-strong bg-bg px-2 text-sm outline-none focus-visible:ring-2 ring-focus"
+                    @keydown.enter.prevent="submitCreate(it.group)"
+                    @keydown.esc.prevent="creating = null"
+                    @blur="leaveCreate"
+                  />
+                  <TaskDatesPicker
+                    v-model:open="datesOpen"
+                    v-model:start="newDates.startDate"
+                    v-model:due="newDates.dueDate"
+                    v-model:start-time="newDates.startTime"
+                    v-model:due-time="newDates.dueTime"
+                    v-model:due-remind-min="newDates.dueRemindMin"
+                  />
+                </template>
                 <button
                   v-else
                   type="button"

@@ -6,7 +6,14 @@ import { useI18n } from 'vue-i18n';
 import type { Row } from '@planar/shared';
 import { Button, Dialog, Input, Select } from '../ui';
 import { db, useQuery } from '../sync';
-import { AssigneePicker, DueDatePicker, PriorityPicker, StatusPicker, createTask } from '../tasks';
+import {
+  AssigneePicker,
+  PriorityPicker,
+  StatusPicker,
+  TaskDatesPicker,
+  createTask,
+  noDates,
+} from '../tasks';
 import { useMembers, useStatuses } from '../tasks/dictionaries';
 import { openTask } from '../views/open';
 import { ui, type CreateParent } from './hotkeys';
@@ -43,7 +50,7 @@ const title = ref('');
 const statusId = ref<string>();
 const assignees = ref<string[]>([]);
 const priority = ref(0);
-const due = ref<string | null>(null);
+const dates = ref(noDates()); // PLNRAPP-922: the dates picker of the task card
 const description = ref<JSONContent | null>(null);
 const descOpen = ref(false);
 const more = ref(false); // "create another": the dialog stays open
@@ -86,7 +93,7 @@ watch(
     title.value = props.initialTitle ?? '';
     assignees.value = [];
     priority.value = 0;
-    due.value = null;
+    dates.value = noDates();
     description.value = props.description ?? null;
     descOpen.value = !!props.descriptionOpen;
     pickProject();
@@ -108,7 +115,7 @@ async function submit(keep = more.value) {
       statusId: statusId.value,
       title: name,
       priority: priority.value,
-      dueDate: due.value,
+      ...dates.value,
       assigneeIds: assignees.value,
       description: description.value as Row<'tasks'>['description'],
       parentId: props.parent?.id ?? null,
@@ -192,7 +199,13 @@ async function submit(keep = more.value) {
         <StatusPicker v-model="statusId" :space-id="spaceId" :project-id="projectId" />
         <AssigneePicker v-model="assignees" :space-id="spaceId" />
         <PriorityPicker v-model="priority" />
-        <DueDatePicker v-model="due" />
+        <TaskDatesPicker
+          v-model:start="dates.startDate"
+          v-model:due="dates.dueDate"
+          v-model:start-time="dates.startTime"
+          v-model:due-time="dates.dueTime"
+          v-model:due-remind-min="dates.dueRemindMin"
+        />
       </div>
       <p v-if="!options.length && !parent" class="text-sm text-fg-muted">
         {{ t('quick.noProjects') }}

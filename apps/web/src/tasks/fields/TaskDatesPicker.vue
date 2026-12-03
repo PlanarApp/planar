@@ -8,7 +8,8 @@ import LazyPopover from './LazyPopover.vue';
 
 // Task dates in one compact field (PLNRAPP-208): start and due date (the due date is the end of the period).
 // Nothing — the icon only; a period — "12 Nov – 19 Nov", each date in its color; only a due date — "⏰ 20 Nov".
-// taskId / taskIds (bulk) — «My day» choices on top, as in DueDatePicker (PLNRAPP-137); #value — the List cell's own value.
+// taskId / taskIds (bulk) — «My day» choices on top, as in DueDatePicker (PLNRAPP-137); without them — the same choices
+// set `due` (a task being created, PLNRAPP-922); #value — the List cell's own value.
 const props = defineProps<{ taskId?: string; taskIds?: readonly string[] }>();
 const dayIds = computed(() => props.taskIds ?? (props.taskId ? [props.taskId] : []));
 // async: inbox imports tasks
@@ -53,7 +54,12 @@ const clear = () => {
       </button>
     </template>
     <div class="flex w-full flex-col gap-2 md:w-56">
-      <DayOptions v-if="dayIds.length" :task-ids="dayIds" @done="open = false" />
+      <DayOptions
+        :task-ids="dayIds.length ? dayIds : undefined"
+        :due="due"
+        @pick="(d: string) => (due = d)"
+        @done="open = false"
+      />
       <Input
         :model-value="start ?? ''"
         type="date"

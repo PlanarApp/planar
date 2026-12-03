@@ -199,6 +199,17 @@ describe('tasks:pickers', () => {
       expect(w.emitted('update:dueTime')?.[0]).toEqual(['09:00']);
       w.unmount();
     });
+    it('PLNRAPP-922: без задачи «Сегодня»/«Завтра» ставят срок новой задачи и закрывают выбор', async () => {
+      const w = mount(TaskDatesPicker, { ...opts, props: { start: null, due: localToday() } });
+      await open(w);
+      const today = document.body.querySelector('[data-testid=day-options-today]')!;
+      expect(today.getAttribute('aria-pressed')).toBe('true');
+      document.body.querySelector<HTMLElement>('[data-testid=day-options-tomorrow]')!.click();
+      await flushPromises();
+      expect(w.emitted('update:due')?.[0]).toEqual([localToday(1)]);
+      expect(w.emitted('update:open')?.at(-1)).toEqual([false]);
+      w.unmount();
+    });
     it('«Напомнить за» — только при времени срока, по умолчанию 10 минут', async () => {
       const w = mount(TaskDatesPicker, { ...opts, props: { start: null, due: '2026-11-20' } });
       await open(w);

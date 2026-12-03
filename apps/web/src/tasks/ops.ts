@@ -13,9 +13,26 @@ export interface CreateTaskArgs {
   parentId?: string | null;
   priority?: number;
   dueDate?: string | null;
+  startDate?: string | null;
+  dueTime?: string | null;
+  startTime?: string | null;
+  dueRemindMin?: number | null;
   assigneeIds?: string[];
   labelIds?: string[];
 }
+
+/** dates of a task being created (TaskDatesPicker in quick creation, PLNRAPP-922) */
+export type TaskDates = Pick<
+  Row<'tasks'>,
+  'startDate' | 'dueDate' | 'startTime' | 'dueTime' | 'dueRemindMin'
+>;
+export const noDates = (): TaskDates => ({
+  startDate: null,
+  dueDate: null,
+  startTime: null,
+  dueTime: null,
+  dueRemindMin: null,
+});
 
 /** rank of the last task of the project in the status */
 async function lastRank(projectId: string, statusId: string): Promise<string | null> {
@@ -46,6 +63,11 @@ export async function createTask(a: CreateTaskArgs): Promise<string> {
     parentId: a.parentId,
     priority: a.priority,
     dueDate: a.dueDate,
+    startDate: a.startDate,
+    // a time without its date (the date cleared in the picker) — dropped: the mutator refuses it
+    dueTime: a.dueDate ? a.dueTime : undefined,
+    startTime: a.startDate ? a.startTime : undefined,
+    dueRemindMin: a.dueDate && a.dueTime ? a.dueRemindMin : undefined,
     assignees: a.assigneeIds?.map((userId) => ({ id: newId(), userId })),
     labels: a.labelIds?.map((labelId) => ({ id: newId(), labelId })),
   });

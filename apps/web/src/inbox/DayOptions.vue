@@ -10,20 +10,25 @@ import { planFor } from './myDay';
 // «My day» in the «Due date» menu of a task (PLNRAPP-137, PLNRAPP-864): due today / tomorrow, both always, the current
 // one marked; no «remove from the day» — a task leaves the day only by a due date change (another date or «Clear»)
 // several tasks (bulk selection): marked when all of them are due that day
-const props = defineProps<{ taskIds: readonly string[] }>();
-const emit = defineEmits<{ done: [] }>();
+// without taskIds (a task being created, a bulk table selection, PLNRAPP-922) — the same choices over `due`, the date goes to `pick`
+const props = defineProps<{ taskIds?: readonly string[]; due?: string | null }>();
+const emit = defineEmits<{ done: []; pick: [date: string] }>();
 const { t } = useI18n();
-const tasks = useQuery(() => db.table<Row<'tasks'>>('tasks').bulkGet([...props.taskIds]));
-const on = (date: string) => !!tasks.value?.length && tasks.value.every((x) => x?.dueDate === date);
+const tasks = useQuery(() => db.table<Row<'tasks'>>('tasks').bulkGet([...(props.taskIds ?? [])]));
+const on = (date: string) =>
+  props.taskIds
+    ? !!tasks.value?.length && tasks.value.every((x) => x?.dueDate === date)
+    : props.due === date;
 const to = (date: string) => {
   emit('done');
+  if (!props.taskIds) return emit('pick', date);
   for (const id of props.taskIds) void planFor(id, date);
 };
 </script>
 
 <template>
   <div
-    v-if="tasks?.length"
+    v-if="!taskIds || tasks?.length"
     class="flex flex-col border-b border-border pb-2"
     data-testid="day-options"
   >
