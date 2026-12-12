@@ -162,6 +162,7 @@ const fmt = (s: string | null) => (s ? new Date(s).toLocaleDateString() : '');
         <h3 class="text-sm font-medium">{{ t('tokens.mcpTitle') }}</h3>
         <p class="text-sm text-fg-muted">{{ t('tokens.mcpText') }}</p>
         <code class="break-all text-sm" data-testid="mcp-url">{{ mcpUrl }}</code>
+        <p class="text-sm text-fg-muted" data-testid="mcp-oauth">{{ t('tokens.mcpOauth') }}</p>
         <pre class="overflow-x-auto text-xs" data-testid="mcp-config">{{ mcpConfig }}</pre>
         <Button size="sm" class="self-start" @click="copy(mcpConfig)">{{
           t('tokens.copyConfig')

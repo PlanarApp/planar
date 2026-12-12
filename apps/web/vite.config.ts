@@ -98,6 +98,7 @@ export default defineConfig({
       '/collab': { target, ws: true },
       '/files': target,
       '/mcp': target,
+      '/.well-known/oauth-': target,
     },
   },
 });

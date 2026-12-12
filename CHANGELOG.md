@@ -4,6 +4,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- MCP over OAuth 2.1: Claude (claude.ai, Desktop, mobile) connects `/mcp` as a custom connector without a token — discovery metadata, dynamic client registration, PKCE, refresh tokens, the «Connect …» consent screen; the connection is listed and revoked in «API tokens». Existing `plnr_…` tokens work as before.
+
 ## [0.15.0] - 2026-11-26
 
 **Upgrade note.** Migration `0094_gitlab_servers` drops `gitlab_connections.base_url` and `token_enc` (moved to GitLab servers). If the upgrade fails, the automatic rollback to 0.14.0 runs on the new schema and its GitLab integration stops working: restore the backup made by `upgrade.sh` instead (see «Restore» in the deploy guide).
