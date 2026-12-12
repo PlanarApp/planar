@@ -26,6 +26,11 @@ import { ensureSystemUser } from './users/system.js';
 import { ModuleGuard, ModulesController } from './modules/module.guard.js';
 import { installed } from './modules/installed.js';
 import { McpController } from './mcp/mcp.controller.js';
+import {
+  OAuthAuthorizeController,
+  OAuthTokenController,
+  OAuthWellKnownController,
+} from './oauth/oauth.controller.js';
 import { restControllers, restProviders } from './rest/index.js';
 import { syncControllers, syncProviders } from './sync/sync.module.js';
 import { DB } from './tokens.js';
@@ -76,6 +81,9 @@ export class AppModule implements OnApplicationShutdown {
         ...syncControllers,
         ...restControllers,
         McpController,
+        OAuthWellKnownController,
+        OAuthTokenController,
+        OAuthAuthorizeController,
         CloudController,
         ...extraControllers,
       ],

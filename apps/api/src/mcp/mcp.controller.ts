@@ -7,12 +7,13 @@ import { AUTH_OPTS, authenticateRaw, type AuthOpts } from '../auth/auth.js';
 import { HttpError } from '../auth/errors.js';
 import { Public } from '../auth/public.js';
 import type { Db } from '../db/index.js';
+import { baseUrl, mcpChallenge } from '../oauth/oauth.js';
 import { RestService } from '../rest/rest.service.js';
 import { DB } from '../tokens.js';
 import { buildMcpServer, toolDefs } from './tools.js';
 import { kbTool } from './tools-kb.js';
 
-/** Auth is its own here: Bearer only, cookie is not accepted. */
+/** Auth is its own here: Bearer only (API token or OAuth access token), cookie is not accepted. */
 @Public()
 @Controller('mcp')
 export class McpController {
@@ -28,7 +29,14 @@ export class McpController {
     const ctx = /^Bearer /i.test(req.headers.authorization ?? '')
       ? await authenticateRaw(this.db, req.headers, req.method, this.opts)
       : null;
-    if (ctx?.via !== 'token') throw new HttpError(401, 'unauthenticated', 'Нужен Bearer-токен');
+    if (ctx?.via !== 'token') {
+      // OAuth discovery (MCP authorization spec): the client finds the authorization server from here
+      void reply.header(
+        'www-authenticate',
+        mcpChallenge(baseUrl(req, this.opts.publicUrl), !!req.headers.authorization),
+      );
+      throw new HttpError(401, 'unauthenticated', 'Нужен Bearer-токен');
+    }
     const packs = aiPackTools(this.core);
     // the mcp section of ai_kb lists the whole registry, ai_kb included
     const defs: McpToolMeta[] = [...toolDefs(this.rest), ...packs];

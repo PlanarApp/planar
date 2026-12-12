@@ -734,9 +734,34 @@ export const apiTokens = pgTable(
     lastUsedAt: ts(),
     revokedAt: ts(),
     createdAt: createdAt(),
+    /** OAuth grant (MCP connectors, docs/guides/mcp.md): the access token is this row, rotated by refresh */
+    oauthClientId: uuid().references(() => oauthClients.id, { onDelete: 'cascade' }),
+    refreshSha256: text().unique(),
   },
   (t) => [
     index().on(t.userId),
     check('api_tokens_scope_check', inList(t.scope, ['read', 'write'])),
   ],
 );
+
+/** OAuth clients from dynamic registration (RFC 7591): public clients, PKCE only. */
+export const oauthClients = pgTable('oauth_clients', {
+  id: id(),
+  name: text().notNull(),
+  redirectUris: jsonb().$type<string[]>().notNull(),
+  createdAt: createdAt(),
+});
+
+/** One-time authorization codes (10 minutes); only sha256 is stored. */
+export const oauthCodes = pgTable('oauth_codes', {
+  codeSha256: text().primaryKey(),
+  clientId: uuid()
+    .notNull()
+    .references(() => oauthClients.id, { onDelete: 'cascade' }),
+  userId: cascadeUser(),
+  redirectUri: text().notNull(),
+  codeChallenge: text().notNull(),
+  scope: text().notNull(),
+  expiresAt: ts().notNull(),
+  createdAt: createdAt(),
+});
