@@ -5,7 +5,7 @@ description: Подключение ИИ-клиента по MCP
 
 # Подключение к Planar по MCP
 
-Сервер MCP — `POST /mcp` (Streamable HTTP, без сессий). Вход только по API-токену; cookie не принимается.
+Сервер MCP — `POST /mcp` (Streamable HTTP, без сессий). Вход по API-токену или по OAuth (см. «Claude: коннектор по OAuth»); cookie не принимается.
 
 ## 1. Токен
 
@@ -44,6 +44,17 @@ Claude Desktop и другие клиенты с `mcp.json`:
   }
 }
 ```
+
+## Claude: коннектор по OAuth
+
+claude.ai, Claude Desktop и мобильные приложения Claude подключаются без токена — по OAuth 2.1 (спецификация авторизации MCP):
+
+1. Claude → «Настройки» → «Коннекторы» → «Добавить пользовательский коннектор», URL — `https://<host>/mcp`.
+2. Claude откроет страницу Planar «Подключить Claude»: войдите, выберите права («Чтение и запись» или «Только чтение») и нажмите «Разрешить».
+
+Подключение появляется в профиле в «API-токенах» как `OAuth: <клиент>` и отзывается там же. Токен доступа — обычный `plnr_…` на час, клиент продлевает его refresh-токеном.
+
+Эндпоинты для других клиентов: `/.well-known/oauth-protected-resource` (ответ 401 от `/mcp` указывает на него в `WWW-Authenticate`), `/.well-known/oauth-authorization-server`, регистрация клиента `POST /api/oauth/register` (RFC 7591, public client), `GET /oauth/authorize` (код + PKCE S256), `POST /api/oauth/token` (`authorization_code`, `refresh_token`).
 
 ## 4. Инструменты
 

@@ -2,14 +2,14 @@
 type: guide
 status: active
 module: core
-updated: 2026-10-23
+updated: 2026-12-12
 summary: Connecting an AI client to Planar over MCP: token, /mcp URL, configuration, tools, read/write permissions
 related: ["docs/contracts/core-api-v1.md"]
 ---
 
 # Connecting to Planar over MCP
 
-The MCP server is `POST /mcp` (Streamable HTTP, sessionless). Access is by API token only; cookies are not accepted.
+The MCP server is `POST /mcp` (Streamable HTTP, sessionless). Access is by API token or OAuth (see "Claude: connector over OAuth"); cookies are not accepted.
 
 ## 1. Token
 In your Planar profile open "API tokens" → "Create", set a name and permissions:
@@ -44,6 +44,17 @@ Claude Desktop and other clients with `mcp.json`:
   }
 }
 ```
+
+## Claude: connector over OAuth
+
+claude.ai, Claude Desktop and the Claude mobile apps connect without a token, over OAuth 2.1 (the MCP authorization spec):
+
+1. Claude → "Settings" → "Connectors" → "Add custom connector", URL `https://<host>/mcp`.
+2. Claude opens the Planar page "Connect Claude": sign in, choose the access ("Read and write" or "Read only") and press "Allow".
+
+The connection shows up in the profile under "API tokens" as `OAuth: <client>` and is revoked there. The access token is an ordinary `plnr_…` token valid for an hour; the client renews it with a refresh token.
+
+Endpoints for other clients: `/.well-known/oauth-protected-resource` (a 401 from `/mcp` points to it in `WWW-Authenticate`), `/.well-known/oauth-authorization-server`, client registration `POST /api/oauth/register` (RFC 7591, public client), `GET /oauth/authorize` (code + PKCE S256), `POST /api/oauth/token` (`authorization_code`, `refresh_token`).
 
 ## 4. Tools
 Read (any token):

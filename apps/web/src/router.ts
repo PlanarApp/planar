@@ -17,6 +17,13 @@ export const router = createRouter({
     { path: '/', redirect: '/w' },
     { path: '/setup', name: 'setup', component: screen('Setup'), meta: { layout: 'none' } },
     { path: '/login', name: 'login', component: screen('Login'), meta: { layout: 'none' } },
+    // OAuth consent of an MCP client (claude.ai connector): bare, but only after sign-in
+    {
+      path: '/oauth/authorize',
+      name: 'oauth',
+      component: screen('OAuth'),
+      meta: { layout: 'none', auth: true },
+    },
     // cloud trial is over: the admin sees only payment (cloud-link)
     { path: '/paywall', name: 'paywall', component: screen('Paywall'), meta: { layout: 'none' } },
     { path: '/profile', name: 'profile', component: screen('Profile') },
@@ -76,7 +83,7 @@ router.beforeEach(async (to) => {
   const bare = to.meta.layout === 'none';
   if (!user.value) {
     if (to.name === 'setup') return (await setupNeeded()) ? true : '/login';
-    if (bare) return true;
+    if (bare && !to.meta.auth) return true;
     return (await setupNeeded()) ? '/setup' : { path: '/login', query: { redirect: to.fullPath } };
   }
   if (!lastSetupInfo.value) await setupInfo().catch(() => null);

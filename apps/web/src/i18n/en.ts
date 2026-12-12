@@ -827,6 +827,16 @@ export default {
       cancelled: 'Cancelled',
     },
   },
+  oauth: {
+    title: 'Connect {client}',
+    text: '{client} asks for access to Planar as {login}: tasks, comments and everything else available to you.',
+    write: 'Read and write',
+    read: 'Read only',
+    redirect: 'After you decide you will return to {host}.',
+    revoke: 'You can revoke access in the profile, section “API tokens”.',
+    allow: 'Allow',
+    deny: 'Deny',
+  },
   tokens: {
     title: 'API tokens',
     name: 'Name',
@@ -848,6 +858,8 @@ export default {
     revokeTitle: 'Revoke token?',
     mcpTitle: 'Connect MCP',
     mcpText: 'Add the server to your MCP client config, using the token you created.',
+    mcpOauth:
+      'Claude (claude.ai, Desktop, mobile apps) connects without a token: add this address as a custom connector and allow access on the page that opens.',
     copyConfig: 'Copy config',
   },
   auth: {
