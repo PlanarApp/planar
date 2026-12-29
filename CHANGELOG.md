@@ -4,9 +4,31 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-29
+
+**Upgrade note.** A reverse proxy of your own in front of Planar (not the bundled Caddy) must pass `/.well-known/oauth-*` to the API, as it does `/mcp`, or Claude cannot connect over OAuth. Migrations `0100`–`0107` only add tables, columns and a trigger.
+
 ### Added
 
 - MCP over OAuth 2.1: Claude (claude.ai, Desktop, mobile) connects `/mcp` as a custom connector without a token — discovery metadata, dynamic client registration, PKCE, refresh tokens, the «Connect …» consent screen; the connection is listed and revoked in «API tokens». Existing `plnr_…` tokens work as before.
+- GitHub: connections to github.com with a personal token (stored encrypted) at the workspace, space and project level, inherited like GitLab ones; `github` is a project module.
+- GitHub repositories are linked to a project in project settings (search over the connection's repositories, no duplicates, unlink).
+- GitHub PRs and commits on tasks by the task key in the branch, PR title or commit message; the «GitHub» tab of the task card (hidden while there are no links), a one-off sync from project settings and the tab.
+- GitHub sync in the background: a poller with a cursor and ETag requests that waits out the token's rate limit, and webhooks `POST /api/github/webhook/:id` (`push`, `pull_request`, checked by `X-Hub-Signature-256`) registered on link and removed on unlink.
+- The AI agent works with a linked GitHub repository: `gh` in the agent image, a PR with auto-merge (`gh pr merge --auto`) when the project has no GitLab link.
+- The «AI» tab of a task shows the number of running and waiting AI runs; «in queue» and the counter update by a WebSocket signal instead of polling.
+
+### Changed
+
+- Quick task creation (global «+», a board column, a list row, subtasks) uses the task card's date picker: «Today» / «Tomorrow», start, due, time, reminder.
+- List on a narrow desktop: columns (Git and AI included) take the width of their content for the filtered tasks; rows become cards when the title has less than 160 px.
+- Sidebar on touch: a swipe scrolls, spaces, projects and favourites are dragged only after a long press; the mouse drags at once as before.
+
+### Fixed
+
+- Deleting a space with projects from the sidebar menu deletes it with its projects and tasks after a confirmation (before, nothing happened).
+- The sidebar no longer fails to open with «Cannot access … before initialization».
+- Completed tasks no longer flash for a moment when switching between lists.
 
 ## [0.15.0] - 2026-11-26
 
@@ -255,7 +277,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 - Issuing ACME certificates for a public domain has not been tested; see `docs/guides/deploy.md`.
 
-[Unreleased]: https://gitlab.com/planarhq/planar/-/compare/v0.15.0...main
+[Unreleased]: https://gitlab.com/planarhq/planar/-/compare/v0.16.0...main
+[0.16.0]: https://gitlab.com/planarhq/planar/-/compare/v0.15.0...v0.16.0
 [0.15.0]: https://gitlab.com/planarhq/planar/-/compare/v0.14.0...v0.15.0
 [0.14.0]: https://gitlab.com/planarhq/planar/-/compare/v0.13.0...v0.14.0
 [0.13.0]: https://gitlab.com/planarhq/planar/-/compare/v0.12.0...v0.13.0
