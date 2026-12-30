@@ -244,6 +244,8 @@ export const AI_RUN_KINDS = [
   'doc_mention',
   // PLNRAPP-932: a text command turned into a plan (no task; tokens and cost count in the limits)
   'command',
+  // PLNRAPP-937: a server transcription of speech (no task, no tokens; the log has no words)
+  'speech',
 ] as const;
 export type AiRunKind = (typeof AI_RUN_KINDS)[number];
 /** A chain of manual restarts (restartOf) is at most this long; more — 409. */

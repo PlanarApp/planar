@@ -35,7 +35,16 @@ const open = (query = '') => {
   ui.query = query;
   ui.palette = true;
 };
-useHotkey('mod+k', () => (ui.palette ? (ui.palette = false) : open()), { label: 'cmd.hk.palette' });
+// Shift — the palette listening at once (PLNRAPP-937); the same physical key, so one hotkey
+useHotkey(
+  'mod+k',
+  (e) => {
+    if (ui.palette) return void (ui.palette = false);
+    ui.voice = e.shiftKey;
+    open();
+  },
+  { label: 'cmd.hk.palette' },
+);
 useHotkey('/', () => open(), { label: 'cmd.hk.search' });
 useHotkey('?', () => (ui.cheat = true), { label: 'cmd.hk.cheat' });
 useHotkey(

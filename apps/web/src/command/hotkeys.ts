@@ -5,6 +5,8 @@ import type { JSONContent } from '@tiptap/core';
 export const ui = reactive({
   palette: false,
   query: '',
+  /** PLNRAPP-937: the palette opens listening (Ctrl/Cmd+Shift+K) */
+  voice: false,
   cheat: false,
   create: false,
   createProject: '',
