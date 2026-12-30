@@ -1,16 +1,26 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch, type Component } from 'vue';
+import {
+  computed,
+  defineAsyncComponent,
+  onBeforeUnmount,
+  provide,
+  ref,
+  watch,
+  type Component,
+} from 'vue';
 import { ToolbarRoot } from 'reka-ui';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { BookmarkPlus, Check, MoreHorizontal, RotateCcw, Users } from '@lucide/vue';
+import { BookmarkPlus, Check, History, MoreHorizontal, RotateCcw, Users } from '@lucide/vue';
 import { useProject } from '../tasks';
 import { Button, IconButton, Menu } from '../ui';
 import { useAuth } from '../auth/useAuth';
 import { useExtensions } from '../modules/registry';
 import type { LocalizedText } from '../modules/types';
 import TaskModal from '../views/TaskModal.vue';
-import { buildViewTabs, useSelection, viewLoaders } from '../views';
+import { buildViewTabs, openTask, useSelection, viewLoaders } from '../views';
+import TimeBar from '../history/TimeBar.vue';
+import { HISTORY_DAYS, PAST_TASKS, pastAt, useProjectPast } from '../history/past';
 import { useNodeViewDraft } from '../views/saved/nodeView';
 import type { Filter } from '../views';
 import { loadLayout } from '../views/table/columns';
@@ -183,6 +193,41 @@ function selectTab(key: string) {
 const { clear } = useSelection();
 watch(projectId, clear, { immediate: true });
 
+// PLNRAPP-931: the time machine — List and Board show the project at a past moment, read-only
+const canTravel = computed(() => ['list', 'board'].includes(active.value?.key ?? ''));
+watch([projectId, canTravel], () => (pastAt.value = null));
+onBeforeUnmount(() => (pastAt.value = null));
+const past = useProjectPast(projectId);
+provide(
+  PAST_TASKS,
+  computed(() =>
+    !pastAt.value ? null : past.value && 'tasks' in past.value ? past.value.tasks : undefined,
+  ),
+);
+function toggleTravel() {
+  clear();
+  pastAt.value = pastAt.value ? null : new Date(Date.now() - 86_400_000).toISOString();
+}
+// in the past the view takes no input: a click on a task opens it (its history is set to the same moment)
+function guard(e: Event) {
+  if (!pastAt.value) return;
+  if (e instanceof KeyboardEvent && e.key === 'Tab') return;
+  e.stopPropagation();
+  if (e.type !== 'touchstart') e.preventDefault();
+  const el = e.type === 'click' && (e.target as HTMLElement).closest?.('[data-task]');
+  if (el) openTask(el.getAttribute('data-task')!);
+}
+// the views' window hotkeys (create, status, move…) are off in the past; typing in fields elsewhere stays
+function onWindowKey(e: KeyboardEvent) {
+  const el = e.target as HTMLElement;
+  if (!pastAt.value || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Escape') return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable) return;
+  if (el.closest?.('[role=dialog],[data-testid=task-side]')) return;
+  e.stopImmediatePropagation();
+}
+window.addEventListener('keydown', onWindowKey, true);
+onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKey, true));
+
 // tab strip: on overflow — a gradient mask at the edge where there is hidden content
 const strip = ref<HTMLElement>();
 const fade = ref({ l: false, r: false });
@@ -259,6 +304,16 @@ onBeforeUnmount(() => ro?.disconnect());
                   @update:model-value="(k) => (viewId ? (savedLayout = k) : selectTab(k))"
                 />
               </template>
+              <IconButton
+                v-if="canTravel"
+                size="sm"
+                :icon="History"
+                :label="t('history.open')"
+                :aria-pressed="!!pastAt"
+                :class="['max-md:w-7', pastAt && 'bg-warning/15 text-warning']"
+                data-testid="time-toggle"
+                @click="toggleTravel"
+              />
               <Menu align="end" :items="headerMenu">
                 <template #trigger>
                   <IconButton
@@ -320,7 +375,30 @@ onBeforeUnmount(() => ro?.disconnect());
           </template>
         </ViewChangesBar>
         <SaveViewDialog v-model:open="saveOpen" :can-share="canShare" @submit="onSave" />
-        <div class="min-h-0 flex-1">
+        <TimeBar v-if="pastAt && canTravel" :state="past" />
+        <div
+          v-if="pastAt && past && 'error' in past"
+          class="p-4 text-fg-muted"
+          data-testid="time-error"
+        >
+          {{
+            past.error === 'range' ? t('history.range', { n: HISTORY_DAYS }) : t('history.offline')
+          }}
+        </div>
+        <div
+          v-else
+          class="min-h-0 flex-1"
+          :class="pastAt && 'select-none'"
+          :data-past="pastAt ? '' : undefined"
+          @click.capture="guard"
+          @dblclick.capture="guard"
+          @mousedown.capture="guard"
+          @pointerdown.capture="guard"
+          @touchstart.capture="guard"
+          @contextmenu.capture="guard"
+          @dragstart.capture="guard"
+          @keydown.capture="guard"
+        >
           <!-- PLNRAPP-883: a tab view waits for its saved settings, otherwise it flashes hidden tasks -->
           <component
             :is="viewComponent"

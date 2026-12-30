@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withPast } from '../../history/past';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -50,7 +51,8 @@ const sel = useSelection();
 
 const project = useProject(() => props.projectId);
 const spaceId = computed(() => props.scope?.spaceIds.join(',') ?? project.value?.spaceId ?? '');
-const tasks = useScopeTasks(() => props.scope?.projectIds ?? [props.projectId]);
+// PLNRAPP-931: the time machine of the project screen swaps in the tasks of the past
+const tasks = withPast(useScopeTasks(() => props.scope?.projectIds ?? [props.projectId]));
 // a project board reads its own dictionaries; a summary — those of all its projects (grouped by name)
 const dictProject = () => dictProjectOf(props.scope, props.projectId);
 const statuses = useStatuses(spaceId, dictProject);

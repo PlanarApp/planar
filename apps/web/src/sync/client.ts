@@ -352,6 +352,8 @@ export function createClient(db: PlanarDB) {
         // in the same transaction as the data: a reload cannot lose the pending phase
         await db._meta.put({ key: 'heavy', value: p.lean ? 'pending' : 'done' });
         await db._meta.put({ key: 'heavyAfter', value: '' });
+        // PLNRAPP-931: activity is not in the bootstrap — the replica holds the task history from now on
+        await db._meta.put({ key: 'bootstrapAt', value: new Date().toISOString() });
         if (p.held?.length)
           await db._held.bulkPut(
             p.held.map((taskId) => ({ taskId, loadedAt: now, accessedAt: now })),

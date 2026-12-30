@@ -8,6 +8,7 @@ import {
   findTask,
   lastRank,
   moveTasks,
+  projectHistory,
 } from './tasks.service.js';
 import type { ExtArea, ExtOp } from './types.js';
 
@@ -253,6 +254,24 @@ const ops: ExtOp[] = [
     run: async (d, u, i) => {
       const a = i as { task: string; limit: number };
       return activityOf(d, (await findTask(d, u, a.task)).id, a.limit);
+    },
+  },
+  {
+    tool: 'project_history',
+    description:
+      'Машина времени: задачи проекта на прошлый момент (статус, исполнители, метки, заголовок, порядок) — в пределах хранения журнала (30 дней)',
+    method: 'get',
+    path: '/api/v1/projects/{id}/history',
+    shape: {
+      id: z.string().min(1).describe('uuid проекта'),
+      at: z.iso
+        .datetime({ offset: true })
+        .describe('момент, ISO 8601, например 2026-12-01T09:00:00Z'),
+    },
+    write: false,
+    run: async (d, u, i) => {
+      const a = i as { id: string; at: string };
+      return projectHistory(d, u, a.id, a.at);
     },
   },
 ];
