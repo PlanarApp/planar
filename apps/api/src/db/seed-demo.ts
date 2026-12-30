@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { generateNKeysBetween } from 'fractional-indexing';
 import { dashboardsBoards, dashboardsWidgets } from '@planar/module-dashboards/api/schema';
 import {
@@ -3636,6 +3636,32 @@ async function insertAll(tx: Tx, now: Date) {
       updatedAt: at(-30),
     })),
   );
+
+  // PLNRAPP-936: «My day» → «Plan my day» for demo: working hours, a default estimate, one estimated task
+  // and one pinned to 14:00 today (start date + time); no calendar — the demo makes no outgoing requests
+  await ins(s.dayPlanPrefs, [
+    {
+      userId: uid_.demo!,
+      workStart: '09:00',
+      workEnd: '18:00',
+      defaultMinutes: 45,
+      updatedAt: at(-7),
+    },
+  ]);
+  await ins(timeEstimates, [
+    {
+      id: uid('est:RDM:2'),
+      spaceId: spaceIds[PROJECTS[pkIdx('RDM')]!.space],
+      taskId: tid('RDM', 2),
+      minutes: 90,
+      updatedBy: uid_.demo,
+      updatedAt: at(-1),
+    },
+  ]);
+  await tx
+    .update(s.tasks)
+    .set({ startDate: day(0), startTime: '14:00' })
+    .where(eq(s.tasks.id, tid('RDM', 5)));
 
   // PLNRAPP-576: comments are inserted past ServerTx — the tasks counters of assigned comments from them
   await tx.execute(recountAssignedComments);

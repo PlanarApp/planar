@@ -2,7 +2,7 @@
 type: contract
 status: closed
 module: core
-updated: 2026-11-18
+updated: 2026-12-30
 summary: Core contracts — C-schema, C-sync, C-mutators, C-modules, C-http; versions are in the headings, examples are checked by the contract test
 related: ["docs/plan/core.md", "docs/roadmap.md", "docs/contracts/core-schema.md"]
 contracts: [{"id": "C-schema", "version": 17}, {"id": "C-sync", "version": 3}, {"id": "C-mutators", "version": 14}, {"id": "C-modules", "version": 12}, {"id": "C-http", "version": 13}]
@@ -166,6 +166,7 @@ Entities — docs/contracts/core-schema.md (part of C-schema v22).
 | `user_security` | `user_id uuid pk`, `totp_secret text?`, `totp_enabled bool`, `totp_step bigint?` (the last accepted step), `recovery_codes text[]` (sha256), `lock_on_open bool`, `lock_minutes int?`, `lock_wipe bool`, `updated_at` |
 | `passkeys` | `id text pk` (credential id, base64url), `user_id uuid`, `name text`, `public_key text`, `counter bigint`, `transports text[]?`, `created_at`, `last_used_at?` |
 | `auth_challenges` | `id text pk`, `challenge text`, `user_id uuid?` (null — passwordless sign-in), `expires_at` — WebAuthn challenges, 5 minutes, one use |
+| `day_plan_prefs` | `user_id uuid pk` (cascade with the user), `work_start text` (HH:MM, default 09:00), `work_end text` (default 18:00), `default_minutes int` (default 60), `ics_url text?` (a secret calendar link — never returned by the API), `updated_at` — day plan settings (PLNRAPP-936) |
 | `ydocs` | `doc_id text pk` (document name docs:uuid or task:uuid), `state bytea not null` (Y.encodeStateAsUpdate), `updated_at timestamptz` — p3.md §P3-ydoc |
 
 Migrations — drizzle-kit, directory `apps/api/drizzle/`, schema — `apps/api/src/db/schema.ts` (+ module schemas `modules/*/api/schema.ts`, tables prefixed with `<moduleId>_`).

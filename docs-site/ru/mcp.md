@@ -65,7 +65,8 @@ claude.ai, Claude Desktop и мобильные приложения Claude по
 - `search_tasks {query?, projectId?, statusId?, statusCategory?, assigneeId?, limit?}` — поиск по заголовку и ключу (`PLN-12`), без учёта регистра; `statusCategory` — `backlog | todo | in_progress | done | cancelled`, `limit` до 200;
 - `get_task {task}` — задача (id или ключ) с комментариями;
 - `my_tasks {includeDone?, statusCategory?}` — назначенные мне; по умолчанию без done и cancelled;
-- `project_dictionary {projectId}` — статусы проекта (название, категория), метки и участники: расшифровка `statusId`, `labelIds`, `assigneeIds`.
+- `project_dictionary {projectId}` — статусы проекта (название, категория), метки и участники: расшифровка `statusId`, `labelIds`, `assigneeIds`;
+- `get_day_plan {date?}` — мой день, разложенный по рабочим часам вокруг встреч календаря, и что не помещается (см. [План дня](/ru/day-plan)); настройки — `get_day_plan_prefs`, `set_day_plan_prefs` (запись).
 
 Каждая задача в ответах инструментов несёт ещё `status: {name, category}`.
 
