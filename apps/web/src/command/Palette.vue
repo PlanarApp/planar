@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, nextTick, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { SearchX } from '@lucide/vue';
+import { Mic, SearchX, Square } from '@lucide/vue';
 import { Dialog, EmptyState, Input } from '../ui';
+import { db, useQuery } from '../sync';
+import { useSpeech } from '../speech/speech';
+import { navPath, navTarget } from './nav';
 import { useSelection, openTask } from '../views';
 import { useExtensions } from '../modules/registry';
-import { buildCommands, type Cmd } from './commands';
+import { buildCommands, projectOf, type Cmd } from './commands';
 import { useSearch, type Hit } from './search';
 import { useProviderGroups } from './providers';
 import type { LocalizedText } from '../modules/types';
@@ -14,6 +17,7 @@ import { ui } from './hotkeys';
 
 const { t, te, locale } = useI18n();
 const router = useRouter();
+const route = useRoute();
 const selection = useSelection();
 const ext = useExtensions('commands');
 const searchExt = useExtensions('search');
@@ -26,14 +30,48 @@ const providerGroups = useProviderGroups(query, () => searchExt.value, label);
 const active = ref(0);
 const cmds = ref<Cmd[]>([]);
 const confirming = ref<Cmd | null>(null);
+// PLNRAPP-937: voice — the heard text goes into the field (seen and editable), nothing runs by itself
+const speech = useSpeech({ locale: () => locale.value });
+const voiceShown = computed(() => speech.settings.value.mode !== 'off');
+const listening = computed(() => speech.state.value !== 'idle');
+const projectKey = useQuery(async () => {
+  const id = projectOf(route);
+  return id
+    ? ((await db.table<{ id: string; key: string }>('projects').get(id))?.key ?? null)
+    : null;
+});
+async function listen() {
+  if (listening.value) return speech.stop();
+  const heard = await speech.start();
+  if (!heard) return;
+  query.value = heard;
+  await nextTick();
+  // the spoken phrase is a navigation or a command, not a search: its item is the one Enter runs
+  const i = items.value.findIndex((x) => x.id === 'nav' || x.id.startsWith('q:'));
+  if (i >= 0) active.value = i;
+}
+const speechError = computed(() => {
+  const e = speech.error.value;
+  if (!e) return '';
+  if (e.code === 'unsupported')
+    return t(
+      speech.settings.value.mode === 'browser' ? 'cmd.voice.noBrowser' : 'cmd.voice.unsupported',
+    );
+  if (e.code === 'denied') return t('cmd.voice.denied');
+  if (e.code === 'no-speech') return t('cmd.voice.noSpeech');
+  return t('cmd.voice.failed', { message: e.message });
+});
 
 watch(
   () => ui.palette,
   async (open) => {
-    if (!open) return;
+    if (!open) return speech.cancel();
     query.value = ui.query;
     ui.query = '';
     confirming.value = null;
+    const voice = ui.voice;
+    ui.voice = false;
+    if (voice && voiceShown.value) void listen();
     cmds.value = await buildCommands({
       t,
       locale: locale.value,
@@ -72,7 +110,22 @@ const items = computed<Item[]>(() => {
   void search.ready.value;
   const hits = ws.length ? search.search(query.value) : [];
   const gT = t('cmd.groupTasks');
+  const nav = navTarget(query.value, projectKey.value);
+  const navItem: Item[] = nav
+    ? [
+        {
+          id: 'nav',
+          label:
+            nav.kind === 'task'
+              ? t('cmd.voice.openTask', { ref: nav.ref })
+              : t(`cmd.voice.work.${nav.w}`),
+          group: t('cmd.groupGo'),
+          run: () => void router.push(navPath(nav)),
+        },
+      ]
+    : [];
   return [
+    ...navItem,
     ...cs,
     ...hits.map((h: Hit) => ({
       id: 'task:' + h.id,
@@ -117,12 +170,45 @@ const onKey = (e: KeyboardEvent) => {
 <template>
   <Dialog v-model:open="ui.palette" :title="t('cmd.title')">
     <div class="flex flex-col gap-2" @keydown="onKey">
-      <Input
-        v-model="query"
-        :label="t('cmd.title')"
-        hide-label
-        :placeholder="t('cmd.placeholder')"
-      />
+      <div class="flex items-center gap-1">
+        <Input
+          v-model="query"
+          class="min-w-0 flex-1"
+          :label="t('cmd.title')"
+          hide-label
+          :placeholder="listening ? t('cmd.voice.listening') : t('cmd.placeholder')"
+        />
+        <!-- a plain button: the palette is mounted without TooltipProvider in places (tests, the host) -->
+        <button
+          v-if="voiceShown"
+          type="button"
+          :aria-label="listening ? t('cmd.voice.stop') : t('cmd.voice.start')"
+          :title="`${listening ? t('cmd.voice.stop') : t('cmd.voice.start')} (Ctrl+Shift+K)`"
+          :aria-pressed="listening"
+          :class="[
+            'inline-flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-bg-muted outline-none focus-visible:outline-2 focus-visible:outline-focus md:size-8',
+            listening ? 'bg-bg-muted text-danger' : 'text-fg-muted hover:text-fg',
+          ]"
+          data-testid="palette-mic"
+          @click="listen"
+        >
+          <component :is="listening ? Square : Mic" :size="16" />
+        </button>
+      </div>
+      <p v-if="speech.state.value === 'transcribing'" class="text-xs text-fg-muted" role="status">
+        {{ t('cmd.voice.transcribing') }}
+      </p>
+      <p v-else-if="listening" class="text-xs text-fg-muted" role="status">
+        {{ speech.text.value || t('cmd.voice.listening') }}
+      </p>
+      <p
+        v-if="speechError"
+        class="text-xs text-danger"
+        role="alert"
+        data-testid="palette-voice-error"
+      >
+        {{ speechError }}
+      </p>
       <ul role="listbox" class="max-h-80 overflow-auto">
         <template v-for="(it, i) in items" :key="it.id">
           <li

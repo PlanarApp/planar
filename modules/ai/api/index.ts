@@ -17,6 +17,7 @@ import { EngineController } from './monitor.controller.js';
 import { AgentController } from './agent.controller.js';
 import { AiController } from './controller.js';
 import { CommandController } from './command.controller.js';
+import { SpeechController } from './speech.controller.js';
 import { HarnessController } from './harness.controller.js';
 import { PacksController } from './packs.controller.js';
 import { EMAIL_QUEUE, handleEmail, isYes, replied, textOf, type EmailData } from './email.js';
@@ -41,6 +42,7 @@ import { RADAR_TONE_QUEUE, radarTone } from './radar-tone.js';
     AgentController,
     EngineController,
     CommandController,
+    SpeechController,
   ],
 })
 class AiModule {}
@@ -60,6 +62,7 @@ export {
   type Interpret,
 } from './command.js';
 export { resolveDate } from './command-dates.js';
+export { loadSpeechSettings, speechConnection, transcribeAudio } from './speech.js';
 export { EngineAborted, sweep, tracked } from './monitor.js';
 export { parseInstructionPage } from './harness.js';
 export { aiPackTools } from './pack-tools.js';

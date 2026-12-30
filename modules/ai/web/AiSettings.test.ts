@@ -52,6 +52,7 @@ vi.mock('./AutopilotSection.vue', () => ({ default: stub('ai-autopilot-section')
 vi.mock('./RetroSection.vue', () => ({ default: stub('ai-retro') }));
 vi.mock('./LimitsSection.vue', () => ({ default: stub('ai-limits') }));
 vi.mock('./EgressSection.vue', () => ({ default: stub('ai-egress') }));
+vi.mock('./SpeechSection.vue', () => ({ default: stub('ai-speech') }));
 vi.mock('./ConnectionFields.vue', () => ({ default: stub('ai-fields') }));
 
 beforeAll(() => {

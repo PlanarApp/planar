@@ -10,6 +10,17 @@ import type { GroupScope } from './types';
 export * from './types';
 export { mutate, mutateMany, newId, rankBetween, useQuery } from '../sync';
 export { formatDue } from '../views/list/due';
+/** PLNRAPP-937: speech recognition shared by voice control and phone capture (C-modules v18) */
+export {
+  useSpeech,
+  useSpeechSettings,
+  pickEngine,
+  recordAudio,
+  transcribeAudio,
+  SpeechError,
+  type SpeechEngine,
+  type SpeechErrorCode,
+} from '../speech/speech';
 /** Is the data module on for the project (C-schema v16); in summaries — for the projects of the scope. */
 export { enabledForProject, useExtensions } from './registry';
 /** PLNRAPP-202: the indicator of background work (C-modules v15) */

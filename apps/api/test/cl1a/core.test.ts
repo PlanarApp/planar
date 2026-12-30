@@ -346,8 +346,13 @@ describe('PLNRAPP-933: WS presence', () => {
     m.ws.send(
       JSON.stringify({ t: 'presence', rooms: [{ entity: 'cltItems', id, field }], hidden: false }),
     );
-  const roster = (m: { msgs: Record<string, unknown>[] }) =>
-    m.msgs.filter((x) => x.t === 'presence').at(-1)?.users;
+  // порядок участников в ответе не гарантирован — сравниваем отсортированным по userId
+  const byUser = (u: { userId: string }[]) =>
+    [...u].sort((p, q) => p.userId.localeCompare(q.userId));
+  const roster = (m: { msgs: Record<string, unknown>[] }) => {
+    const users = m.msgs.filter((x) => x.t === 'presence').at(-1)?.users;
+    return Array.isArray(users) ? byUser(users) : users;
+  };
 
   it('состав комнаты — участникам; чужой не входит; закрытие вкладки — выход; poke не приходит', async () => {
     const bx = await mkBox([a, b]);
@@ -360,10 +365,12 @@ describe('PLNRAPP-933: WS presence', () => {
     join(cb!, x.id, 'description');
     join(cc!, x.id);
     await vi.waitFor(() =>
-      expect(roster(ca!)).toEqual([
-        { userId: a.userId, field: null },
-        { userId: b.userId, field: 'description' },
-      ]),
+      expect(roster(ca!)).toEqual(
+        byUser([
+          { userId: a.userId, field: null },
+          { userId: b.userId, field: 'description' },
+        ]),
+      ),
     );
     expect(cc!.msgs).toEqual([]);
     await a.ok('clt.put', { entity: 'cltItems', row: { ...x, text: 'poke' } });

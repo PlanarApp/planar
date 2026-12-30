@@ -726,6 +726,12 @@ async function insertAll(tx: Tx, now: Date) {
     { id: 'workspace', value: WORKSPACE, updatedAt: at(-90) },
     // shared modules are off until enabled (data modules are always on): without this the demo has no chat
     { id: 'enabled_modules', value: SHARED_MODULES, updatedAt: at(-90) },
+    // PLNRAPP-937: voice in the palette — the browser engine (the demo has no AI key for server transcription)
+    {
+      id: 'speech',
+      value: { mode: 'auto', connectionId: null, model: 'whisper-1' },
+      updatedAt: at(-90),
+    },
   ]);
   await ins(s.spaceMembers, [
     // Workspace: everyone except guests (as ensureRootSpace)

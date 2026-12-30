@@ -9,6 +9,7 @@ import EgressSection from './EgressSection.vue';
 import LimitsSection from './LimitsSection.vue';
 import PacksSection from './PacksSection.vue';
 import SetupWizard from './SetupWizard.vue';
+import SpeechSection from './SpeechSection.vue';
 
 // «Settings → AI»: the connection of one level; the key is only sent, never shown
 const props = defineProps<{
@@ -336,6 +337,7 @@ onMounted(() => load().catch((e) => (err.value = (e as Error).message)));
           </button>
         </div>
       </form>
+      <SpeechSection v-if="level === 'workspace'" :connections="list" />
       <EgressSection v-if="level === 'workspace'" />
       <template v-if="level === 'project' && projectId">
         <div class="flex flex-wrap items-center gap-3" data-testid="wizard-buttons">

@@ -44,7 +44,7 @@ A command can do what you can do by hand: tasks of projects where you are a memb
 
 ## 6. Command service (API)
 
-Voice control and phone capture call the same service.
+[Voice control](/voice) and phone capture call the same service.
 
 `POST /api/ai/commands/plan` (a session or a write token):
 

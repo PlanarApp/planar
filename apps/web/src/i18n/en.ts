@@ -322,8 +322,28 @@ export default {
     delete: 'Delete selected ({n})',
     archive: 'Archive selected ({n})',
     deleteConfirm: 'Confirm deleting: {n}',
+    voice: {
+      start: 'Say a command',
+      stop: 'Stop recording',
+      listening: 'Listening…',
+      transcribing: 'Transcribing…',
+      unsupported:
+        'This browser does not recognize speech. An admin can turn on server transcription: Settings → AI → Speech recognition.',
+      noBrowser:
+        'This browser does not recognize speech, and the admin turned server transcription off.',
+      denied: 'No access to the microphone — allow it in the browser settings.',
+      noSpeech: 'Nothing heard — try again.',
+      failed: 'Could not recognize speech: {message}',
+      openTask: 'Open {ref}',
+      work: {
+        day: 'My day',
+        assigned: 'My tasks',
+        activity: 'Inbox',
+        mentions: 'Mentions',
+      },
+    },
     hk: {
-      palette: 'Command palette',
+      palette: 'Command palette (with Shift — by voice)',
       search: 'Search',
       cheat: 'Cheat sheet',
       create: 'Create task',
