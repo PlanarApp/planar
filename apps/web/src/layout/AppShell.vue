@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AwayReplay from '../history/AwayReplay.vue';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
@@ -121,6 +122,7 @@ watch(
       </main>
     </div>
     <InstallSheet />
+    <AwayReplay />
     <PushSheet />
   </div>
 </template>

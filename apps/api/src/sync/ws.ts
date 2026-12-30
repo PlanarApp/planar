@@ -11,16 +11,18 @@ import { sql } from 'drizzle-orm';
 import { mySpaceIds } from './my-spaces.js';
 import { wsOpened } from '../metrics/metrics.js';
 import { WebSocket, WebSocketServer } from 'ws';
-import { wsClientSchema, wsTypingClientSchema } from '@planar/shared';
+import { wsClientSchema, wsPresenceClientSchema, wsTypingClientSchema } from '@planar/shared';
 import { AUTH_OPTS, authenticateRaw, type AuthOpts } from '../auth/auth.js';
 import type { Db } from '../db/index.js';
 import { HttpError } from '../auth/errors.js';
 import { DB } from '../tokens.js';
 import { ChangeNotifier, type PokeTarget, type WorkSignal } from './notify.js';
 import { viewersOf } from './viewers.js';
+import { PresenceHub, type PresenceConn, type PresenceState } from './presence.js';
 
 const PING_MS = 30_000;
 const TYPING_MS = 3000;
+const SWEEP_MS = 500;
 
 /** WS /ws: poke only (no data is sent), C-sync "WebSocket". */
 @Injectable()
@@ -34,6 +36,13 @@ export class SyncGateway implements OnApplicationBootstrap, OnModuleDestroy {
   private spacesGen = 0;
   /** (userId, id) -> time of the last typing broadcast */
   private typed = new Map<string, number>();
+  /** PLNRAPP-933: presence sockets (/ws?presence, one per tab) get no poke/work/typing */
+  private presenceOnly = new WeakSet<WebSocket>();
+  private conns = new WeakMap<WebSocket, PresenceConn>();
+  readonly presence = new PresenceHub(
+    async (u, entity, id) => !!(await viewersOf(this.db, entity, id))?.has(u),
+  );
+  private sweep?: NodeJS.Timeout;
   private server?: Server;
   private off?: () => void;
   private offWork?: () => void;
@@ -61,10 +70,13 @@ export class SyncGateway implements OnApplicationBootstrap, OnModuleDestroy {
       }
     }, PING_MS);
     this.ping.unref();
+    this.sweep = setInterval(() => this.presence.sweep(), SWEEP_MS);
+    this.sweep.unref();
   }
 
   onModuleDestroy() {
     clearInterval(this.ping);
+    clearInterval(this.sweep);
     this.off?.();
     this.offWork?.();
     this.server?.off('upgrade', this.onUpgrade);
@@ -73,7 +85,8 @@ export class SyncGateway implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   private onUpgrade = async (req: IncomingMessage, socket: Duplex, head: Buffer) => {
-    if (new URL(req.url ?? '/', 'http://x').pathname !== '/ws') return;
+    const url = new URL(req.url ?? '/', 'http://x');
+    if (url.pathname !== '/ws') return;
     socket.on('error', () => {});
     let ctx;
     try {
@@ -92,6 +105,11 @@ export class SyncGateway implements OnApplicationBootstrap, OnModuleDestroy {
       ws.on('close', closed);
       this.alive.add(ws);
       this.users.set(ws, ctx.userId);
+      if (url.searchParams.has('presence')) this.presenceOnly.add(ws);
+      ws.on('close', () => {
+        const c = this.conns.get(ws);
+        if (c) this.presence.drop(c);
+      });
       ws.on('pong', () => this.alive.add(ws));
       ws.on('error', () => {});
       ws.on('message', (raw) => void this.onMessage(ws, raw.toString()));
@@ -105,6 +123,8 @@ export class SyncGateway implements OnApplicationBootstrap, OnModuleDestroy {
     } catch {
       return;
     }
+    const pr = wsPresenceClientSchema.safeParse(json);
+    if (pr.success) return this.onPresence(ws, pr.data);
     const typing = wsTypingClientSchema.safeParse(json);
     if (typing.success) return this.onTyping(ws, typing.data);
     const hello = wsClientSchema.safeParse(json);
@@ -119,6 +139,21 @@ export class SyncGateway implements OnApplicationBootstrap, OnModuleDestroy {
     } catch {
       // DB unavailable: the client gets a poke with the next change
     }
+  }
+
+  /** PLNRAPP-933: the tab's presence state (rooms, field being edited); the hub checks access and sends rosters. */
+  private onPresence(ws: WebSocket, s: PresenceState) {
+    const userId = this.users.get(ws);
+    if (!userId || ws.readyState !== WebSocket.OPEN) return;
+    let c = this.conns.get(ws);
+    if (!c) {
+      c = {
+        userId,
+        send: (m) => ws.readyState === WebSocket.OPEN && ws.send(m),
+      };
+      this.conns.set(ws, c);
+    }
+    void this.presence.update(c, s);
   }
 
   /** "Typing…" (C-sync v2): only to those who see the row; at most once per 3 s per (sender, id). */
@@ -136,7 +171,7 @@ export class SyncGateway implements OnApplicationBootstrap, OnModuleDestroy {
       const out = JSON.stringify({ t: 'typing', entity: m.entity, id: m.id, userId: from });
       for (const c of this.wss.clients) {
         const u = this.users.get(c);
-        if (u && u !== from && viewers.has(u) && c.readyState === WebSocket.OPEN) c.send(out);
+        if (u && u !== from && viewers.has(u) && this.open(c)) c.send(out);
       }
     } catch {
       // ephemeral message: a DB failure is silent
@@ -152,15 +187,20 @@ export class SyncGateway implements OnApplicationBootstrap, OnModuleDestroy {
       const out = JSON.stringify({ t: 'work', entity: w.entity, id: w.id, projectId: w.projectId });
       for (const c of this.wss.clients) {
         const u = this.users.get(c);
-        if (u && viewers.has(u) && c.readyState === WebSocket.OPEN) c.send(out);
+        if (u && viewers.has(u) && this.open(c)) c.send(out);
       }
     } catch {
       // ephemeral signal: a DB failure is silent, the next one or a reconnect reloads
     }
   }
 
+  /** an open sync socket (presence sockets get only rosters) */
+  private open(ws: WebSocket) {
+    return ws.readyState === WebSocket.OPEN && !this.presenceOnly.has(ws);
+  }
+
   private poke(ws: WebSocket, seq: number) {
-    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'poke', seq }));
+    if (this.open(ws)) ws.send(JSON.stringify({ t: 'poke', seq }));
   }
 
   private async loadSpaces(ws: WebSocket, userId: string) {
@@ -180,6 +220,7 @@ export class SyncGateway implements OnApplicationBootstrap, OnModuleDestroy {
       for (const ws of this.wss.clients) this.spaces.delete(ws);
     }
     for (const ws of this.wss.clients) {
+      if (this.presenceOnly.has(ws)) continue;
       const u = this.users.get(ws);
       const mine = u ? this.spaces.get(ws) : undefined;
       if (u && !mine) void this.loadSpaces(ws, u);

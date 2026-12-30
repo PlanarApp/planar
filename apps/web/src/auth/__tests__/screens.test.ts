@@ -133,6 +133,24 @@ describe('auth:profile', () => {
     await flushPromises();
     expect(body).toEqual({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
   });
+  it('PLNRAPP-933: «Показывать моё присутствие» — снятие сохраняет hidePresence', async () => {
+    useAuth().user.value = mkUser();
+    let body: unknown;
+    mockFetch((m, p, b) => {
+      body = b;
+      return m === 'PATCH' && p === '/api/users/0190-u1'
+        ? json(200, { user: mkUser({ hidePresence: true } as never) })
+        : undefined;
+    });
+    const { w } = await mountAt(ProfileScreen, '/profile');
+    const box = w.find<HTMLInputElement>('[data-testid=show-presence]');
+    expect(box.element.checked).toBe(true);
+    await box.setValue(false);
+    await flushPromises();
+    expect(body).toEqual({ hidePresence: true });
+    expect(useAuth().user.value?.hidePresence).toBe(true);
+    expect(box.element.checked).toBe(false);
+  });
   it('тема и язык', async () => {
     useAuth().user.value = mkUser();
     const { setLocale } = await import('../../i18n');

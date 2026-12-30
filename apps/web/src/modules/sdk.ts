@@ -8,7 +8,8 @@ import { groupLevels, type GroupLevelRow } from '../layout/groups';
 import type { GroupScope } from './types';
 
 export * from './types';
-export { mutate, newId, rankBetween, useQuery } from '../sync';
+export { mutate, mutateMany, newId, rankBetween, useQuery } from '../sync';
+export { formatDue } from '../views/list/due';
 /** Is the data module on for the project (C-schema v16); in summaries — for the projects of the scope. */
 export { enabledForProject, useExtensions } from './registry';
 /** PLNRAPP-202: the indicator of background work (C-modules v15) */
@@ -59,6 +60,10 @@ export { uploadFile, type Uploaded } from '../api/files';
 export { api, ApiError } from '../api/http';
 export { sendTyping, onTyping, onReplicaChange } from '../sync';
 export { onMutationError } from '../sync';
+/** PLNRAPP-933: who has a row open (avatars in the header, «typing…» at a field) */
+export { usePresence, type Presence } from '../presence/presence';
+export { default as PresenceAvatars } from '../presence/PresenceAvatars.vue';
+export { default as PresenceTyping } from '../presence/PresenceTyping.vue';
 export { default as FilterBuilder } from '../views/saved/FilterBuilder.vue';
 export { default as GroupProjectPick } from '../views/GroupProjectPick.vue';
 export { default as PlanPanel } from '../views/PlanPanel.vue';

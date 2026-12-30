@@ -251,6 +251,7 @@ export const entitySchemas = {
     ]),
     changes: z.record(z.string(), z.unknown()),
     viaTokenId: uuid.nullable(),
+    via: z.enum(['command']).nullable(),
     createdAt: ts,
   }),
   notifications: z.object({

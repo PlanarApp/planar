@@ -8,6 +8,8 @@ export interface QueueItem {
   createdAt: string;
   /** pre-images of rows touched by the optimistic apply (for rebase) */
   undo?: Undo[];
+  /** PLNRAPP-932: made by a text command — the history marks it «командой» */
+  via?: 'command';
 }
 export interface Undo {
   entity: string;
@@ -36,7 +38,9 @@ export interface MetaRow {
     | 'schema'
     | 'protocol'
     | 'heavy'
-    | 'heavyAfter';
+    | 'heavyAfter'
+    /** PLNRAPP-931: when the replica was bootstrapped — the local activity (history) starts here */
+    | 'bootstrapAt';
   value: string | number;
 }
 

@@ -226,7 +226,10 @@ export function createClient(db: PlanarDB) {
    * a transaction per item — a bulk action does not wait N times for IndexedDB and for push/pull rebases
    * between items. All or nothing: an error of any item rolls back the whole batch.
    */
-  async function mutateMany(list: { name: string; input: unknown }[]): Promise<void> {
+  async function mutateMany(
+    list: { name: string; input: unknown }[],
+    o: { via?: 'command' } = {},
+  ): Promise<void> {
     const items = list.map(({ name, input }) => {
       const def = registry.get(name);
       if (!def) throw new MutatorError('invalid_args', `неизвестный мутатор: ${name}`);
@@ -245,7 +248,7 @@ export function createClient(db: PlanarDB) {
       for (const x of items) {
         const undo: Undo[] = [];
         await x.def.run(new DexieTx(db, undo, changes), x.data, ctx(createdAt));
-        await db._queue.add({ name: x.name, args: x.args, createdAt, undo });
+        await db._queue.add({ name: x.name, args: x.args, createdAt, undo, ...o });
       }
     });
     emit(changes);
@@ -349,6 +352,8 @@ export function createClient(db: PlanarDB) {
         // in the same transaction as the data: a reload cannot lose the pending phase
         await db._meta.put({ key: 'heavy', value: p.lean ? 'pending' : 'done' });
         await db._meta.put({ key: 'heavyAfter', value: '' });
+        // PLNRAPP-931: activity is not in the bootstrap — the replica holds the task history from now on
+        await db._meta.put({ key: 'bootstrapAt', value: new Date().toISOString() });
         if (p.held?.length)
           await db._held.bulkPut(
             p.held.map((taskId) => ({ taskId, loadedAt: now, accessedAt: now })),
@@ -688,7 +693,12 @@ export function createClient(db: PlanarDB) {
     if (!items.length) return false;
     const body = {
       clientId,
-      mutations: items.map((q) => ({ id: q.id!, name: q.name, args: q.args })),
+      mutations: items.map((q) => ({
+        id: q.id!,
+        name: q.name,
+        args: q.args,
+        ...(q.via && { via: q.via }),
+      })),
     };
     let res: unknown;
     try {

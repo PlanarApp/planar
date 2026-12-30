@@ -2,7 +2,7 @@
 type: guide
 status: active
 module: core
-updated: 2026-12-12
+updated: 2026-12-30
 summary: Connecting an AI client to Planar over MCP: token, /mcp URL, configuration, tools, read/write permissions
 related: ["docs/contracts/core-api-v1.md"]
 ---
@@ -64,6 +64,7 @@ Read (any token):
 - `get_task {task}` — a task (id or key) with comments;
 - `my_tasks {includeDone?, statusCategory?}` — assigned to me, or with an open comment or checklist item assigned to me; by default without done and cancelled;
 - `project_dictionary {projectId}` — the project's statuses (name, category), labels and members: what `statusId`, `labelIds`, `assigneeIds` mean.
+- `project_history {id, at}` — the project's tasks at a past moment (statuses, assignees, labels, order), within the 30-day change log; see docs/guides/time-machine.md.
 
 Every task returned by the tools also carries `status: {name, category}`.
 

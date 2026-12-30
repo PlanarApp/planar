@@ -32,6 +32,8 @@ scope: global · write: server · bootstrap: yes · indexes: login
 DB only: `password_hash text` (argon2id). Never goes onto the wire.
 DB only: `timezone text?` — IANA zone of the profile (PLNRAPP-160; the client saves the browser's zone while empty); only in `/api/auth/me` and the `PATCH /api/users/:id` response.
 
+DB only: `hide_presence boolean` (default false, PLNRAPP-933; `hidePresence` in JSON) — the user hides their presence (§«Presence» of C-sync in core.md); like `timezone` — only in `/api/auth/me` and the `PATCH /api/users/:id` response, not in the replica.
+
 #### spaces
 scope: space · write: admin · bootstrap: yes · indexes: —
 
@@ -304,6 +306,7 @@ scope: space · write: server · bootstrap: no · indexes: taskId
 | `taskId` | uuid | no FK |
 | `actorId` | uuid | |
 | `viaTokenId` | uuid? | id of the API token if the record was made through a token (CR-10), otherwise null |
+| `via` | enum(command)? | `command` — the mutation came from a text command (C-sync v4 `mutations[].via`, C-schema v33), otherwise null |
 | `kind` | enum(created,updated,deleted,assignee_added,assignee_removed,label_added,label_removed,commented) | |
 | `changes` | obj | `updated`: `{<field>: [old, new]}` without `updatedAt`, `rank`; `assignee_*`: `{userId}`; `label_*`: `{labelId}`; `commented`: `{commentId}`; otherwise `{}` |
 | `createdAt` | ts | |
