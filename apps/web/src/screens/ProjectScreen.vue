@@ -25,6 +25,8 @@ import { migrateAiStatus } from '../views/aiFilter';
 import { useSidebarActions } from '../layout/sidebarActions';
 import type { MenuItem } from '../ui/Menu.vue';
 import { useCanShare, useSavedView } from '../views/saved/queries';
+import { usePresence } from '../presence/presence';
+import PresenceAvatars from '../presence/PresenceAvatars.vue';
 
 const { t, te, locale } = useI18n();
 const route = useRoute();
@@ -32,6 +34,8 @@ const router = useRouter();
 
 const projectId = computed(() => String(route.params.projectId));
 const project = useProject(projectId);
+// PLNRAPP-933: who else has the project (board, list…) open
+const presence = usePresence('projects', () => projectId.value);
 const extViews = useExtensions('views', projectId);
 const tabs = computed(() => buildViewTabs(viewLoaders(), extViews.value));
 // saved view (/p/:projectId/v/:viewId) — a tab on a par with List and Board
@@ -239,6 +243,7 @@ onBeforeUnmount(() => ro?.disconnect());
             />
           </div>
           <div class="flex shrink-0 items-center gap-1 max-md:gap-0">
+            <PresenceAvatars :presence="presence" />
             <OptionsBar
               v-model:options="options"
               v-model:filter="draftFilter"

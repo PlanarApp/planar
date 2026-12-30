@@ -352,6 +352,24 @@ Authorization — the session cookie at upgrade (plus an Origin check, C-http); 
 {"t": "poke"}
 ```
 
+### Presence (PLNRAPP-933)
+Who has a task, a doc page or a project open now, and which field they edit. Memory of the API process only: not in `changes`, not in the replica, not in IndexedDB.
+
+- Each tab opens its own socket `/ws?presence` (the sync socket is held by the leader tab only) while a room is on screen; such a socket gets no `poke`/`work`/`typing`.
+- Client → server: the full state of the tab `{t:'presence', rooms:[{entity, id, field}], hidden}` (≤ 8 rooms; `field` — `title` / `description` / `comment` or null; `hidden` — the profile's `hidePresence`) — on a change and every `PRESENCE_BEAT_MS` = 1 s.
+- Server → the room's sockets: `{t:'presence', entity, id, users:[{userId, field}]}` — only when the roster changes (a socket that just entered gets it anyway). One user in several tabs — one line; hidden users are not listed but get the roster.
+- Access — the visibility rules of the row (`viewersOf`, as for `typing`), checked once when a socket enters a room; a refusal is remembered for the socket. Beats touch no DB: 50 viewers of one task — 50 checks at entry, then only timestamps in memory.
+- Leaving: socket closed (tab closed) — at once; no beat for `PRESENCE_TTL_MS` = 2.5 s (lost network) — by the 0.5 s sweep. A client whose socket dropped clears the rosters it shows and reconnects (1 s, doubling to 10 s).
+- Web: avatars in the header of a task, a doc page and a project screen; «Name is typing…» at the task title, description and comment field and at the doc title (soft conflict guard). Live cursors and selections in the text are the `/collab` awareness (P3-collab), not this protocol.
+
+```json
+{"t": "presence", "rooms": [{"entity": "tasks", "id": "0190…", "field": "description"}], "hidden": false}
+```
+
+```json
+{"t": "presence", "entity": "tasks", "id": "0190…", "users": [{"userId": "0190…", "field": "description"}]}
+```
+
 ### Client (for web)
 Applies `changes` by `seq`; `reset` → bootstrap. After a pull it drops from the queue the mutations with `id ≤ lastMutationId` and re-applies the rest on top of the server state (rebase). Push is retried on a network error and `5xx` with a growing pause of 1–30 s; `401` — redirect to sign-in.
 
@@ -540,7 +558,7 @@ Any non-2xx response is JSON `{code, message, details?}`. `details` of `invalid_
 | `GET /api/auth/me` | → `{user, mfaSetup, locked, lockOnOpen, lockMinutes, lockWipe, canLock}` \| `401` | CR-3 |
 | `GET /api/users` | → `{users: user[]}` (instance_admin) | CR-3 |
 | `POST /api/users` | `{login, name, password, role, email?}` → `201 {user}` (instance_admin) | CR-3 |
-| `PATCH /api/users/:id` | `{name?, email?, role?, password?, deactivated?: bool, avatarFile?: string\|null, timezone?: string}` → `{user}`; `avatarFile` — a sha256 from `POST /files` uploaded by this user (`file_uploads`), otherwise `400 invalid_request`; `timezone` — an IANA zone, otherwise `400`; for oneself — only name, email, password, avatarFile, timezone | CR-3 |
+| `PATCH /api/users/:id` | `{name?, email?, role?, password?, deactivated?: bool, avatarFile?: string\|null, timezone?: string, hidePresence?: bool}` → `{user}`; `avatarFile` — a sha256 from `POST /files` uploaded by this user (`file_uploads`), otherwise `400 invalid_request`; `timezone` — an IANA zone, otherwise `400`; for oneself — only name, email, password, avatarFile, timezone, hidePresence | CR-3 |
 | `GET /api/push/vapid` | → `{publicKey}` (VAPID, base64url) | CR-7 |
 | `POST /api/push/subscribe` | `{endpoint, keys: {p256dh, auth}}` → `201`; a repeat of the same endpoint — an update, `200` | CR-7 |
 | `DELETE /api/push/subscribe` | `{endpoint}` → `204` (own only) | CR-7 |

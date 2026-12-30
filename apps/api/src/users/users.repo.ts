@@ -49,7 +49,14 @@ export async function updateUser(
   set: Partial<
     Pick<
       UserRow,
-      'name' | 'email' | 'role' | 'avatarFile' | 'timezone' | 'deactivatedAt' | 'passwordHash'
+      | 'name'
+      | 'email'
+      | 'role'
+      | 'avatarFile'
+      | 'timezone'
+      | 'hidePresence'
+      | 'deactivatedAt'
+      | 'passwordHash'
     >
   >,
 ): Promise<UserRow> {

@@ -46,6 +46,8 @@ export const users = pgTable(
     avatarFile: text(),
     /** IANA zone (PLNRAPP-160): not synced — only own profile (/api/auth/me); null — not set yet */
     timezone: text(),
+    /** PLNRAPP-933: do not show my presence (who has a task open): only own profile, like timezone */
+    hidePresence: boolean().notNull().default(false),
     deactivatedAt: ts(),
     /** AI bot (PLNRAPP-167): active, no sign-in; skipped by reminders, notifications, byHuman */
     bot: boolean().notNull().default(false),
