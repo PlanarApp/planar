@@ -2,7 +2,7 @@
 type: "registry"
 status: "active"
 module: ""
-updated: "2026-11-17"
+updated: "2026-12-30"
 summary: "Точка входа: модули docs/ по подпроектам, прочие документы по типам."
 related: []
 generated: true
@@ -55,6 +55,10 @@ generated: true
 - **aistat** — Статус ИИ отдельно от статуса задачи, «Отвечает ИИ» под комментарием, затраты ИИ по задаче и отчёт (PLNRAPP-399…403) [closed 2026-11-17] — [план](plan/aistat.md) · [контракты](contracts/aistat.md) · [решения](plan/aistat/decisions.md) · [сводка](plan/aistat/summary.md) · полный журнал: `archive/aistat`
 
 ## Прочие документы
+
+### Описания систем (guide)
+
+- [docs/guides/risk-radar.md](guides/risk-radar.md) — Risk radar (radar module) — signals of stuck and burning work, their rules and thresholds, «Not important», the daily digest, REST/MCP
 
 ### Планы (plan)
 
