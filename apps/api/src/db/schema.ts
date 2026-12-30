@@ -772,3 +772,17 @@ export const oauthCodes = pgTable('oauth_codes', {
   expiresAt: ts().notNull(),
   createdAt: createdAt(),
 });
+
+/** PLNRAPP-936: own day plan settings (server only; the ICS link holds a secret — never sent back) */
+export const dayPlanPrefs = pgTable('day_plan_prefs', {
+  userId: uuid()
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  /** working hours, 'HH:MM' */
+  workStart: text().notNull().default('09:00'),
+  workEnd: text().notNull().default('18:00'),
+  /** estimate of a task without one, minutes */
+  defaultMinutes: integer().notNull().default(60),
+  icsUrl: text(),
+  updatedAt: updatedAt(),
+});

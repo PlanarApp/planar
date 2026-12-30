@@ -4,6 +4,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- «My day» → «Plan my day»: the day's tasks laid out in the working hours around the meetings of an ICS calendar subscription (Google, Outlook, Yandex, Nextcloud), by estimate (or a default one, marked in the plan), priority, due date and the Workload capacity; drag a block or press ↑/↓ to pin it (the task's start date and time) and the rest is rebuilt; overload is shown with «For tomorrow» / «Clear due date». REST `GET /api/v1/me/day-plan`, `GET|PUT /api/v1/me/day-plan/prefs`, MCP `get_day_plan`, `get_day_plan_prefs`, `set_day_plan_prefs`. Migration `0108` adds the `day_plan_prefs` table.
+
 ## [0.16.0] - 2026-12-29
 
 **Upgrade note.** A reverse proxy of your own in front of Planar (not the bundled Caddy) must pass `/.well-known/oauth-*` to the API, as it does `/mcp`, or Claude cannot connect over OAuth. Migrations `0100`–`0107` only add tables, columns and a trigger.

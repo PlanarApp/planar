@@ -65,8 +65,9 @@ Read (any token):
 - `search_tasks {query?, projectId?, statusId?, statusCategory?, assigneeId?, limit?}`: search by title and key (`PLN-12`), case-insensitive; `statusCategory` is `backlog | todo | in_progress | done | cancelled`, `limit` up to 200;
 - `get_task {task}`: a task (id or key) with comments;
 - `my_tasks {includeDone?, statusCategory?}`: tasks assigned to me; by default without done and cancelled;
-- `project_dictionary {projectId}`: the project's statuses (name, category), labels and members, to read `statusId`, `labelIds`, `assigneeIds`.
-- `project_history {id, at}`: the project's tasks at a past moment (statuses, assignees, labels, order), within the 30-day log, see [Time machine](/time-machine).
+- `project_dictionary {projectId}`: the project's statuses (name, category), labels and members, to read `statusId`, `labelIds`, `assigneeIds`;
+- `project_history {id, at}`: the project's tasks at a past moment (statuses, assignees, labels, order), within the 30-day log, see [Time machine](/time-machine);
+- `get_day_plan {date?}`: my day laid out in the working hours around the calendar meetings, and what does not fit (see [Day plan](/day-plan)); settings are `get_day_plan_prefs`, `set_day_plan_prefs` (write).
 
 Every task returned by the tools also carries `status: {name, category}`.
 

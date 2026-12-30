@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { HttpError } from '../../auth/errors.js';
 import { area as attachments } from './attachments.js';
 import { area as chat } from './chat.js';
+import { area as dayplan } from './dayplan.js';
 import { area as docs } from './docs.js';
 import { area as forms } from './forms.js';
 import { area as instance } from './instance.js';
@@ -32,6 +33,7 @@ export const EXT_AREAS: ExtArea[] = [
   chat,
   integrations,
   mailgit,
+  dayplan,
   radar,
 ];
 
