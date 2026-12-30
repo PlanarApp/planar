@@ -66,6 +66,7 @@ claude.ai, Claude Desktop и мобильные приложения Claude по
 - `get_task {task}` — задача (id или ключ) с комментариями;
 - `my_tasks {includeDone?, statusCategory?}` — назначенные мне; по умолчанию без done и cancelled;
 - `project_dictionary {projectId}` — статусы проекта (название, категория), метки и участники: расшифровка `statusId`, `labelIds`, `assigneeIds`.
+- `project_history {id, at}` — задачи проекта на прошлый момент (статусы, исполнители, метки, порядок), в пределах 30 дней журнала, см. [Машина времени](/ru/time-machine).
 
 Каждая задача в ответах инструментов несёт ещё `status: {name, category}`.
 

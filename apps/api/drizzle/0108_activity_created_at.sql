@@ -1,0 +1,1 @@
+CREATE INDEX "activity_created_at_index" ON "activity" USING btree ("created_at");

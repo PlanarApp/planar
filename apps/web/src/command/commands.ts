@@ -5,6 +5,7 @@ import { db } from '../sync';
 import { archiveTask, canAdmin, deleteTask, setAssignees, updateTask } from '../tasks';
 import { useAuth } from '../auth/useAuth';
 import { quickCreate } from './hotkeys';
+import { openReplay } from '../history/away';
 import { setLocale } from '../i18n';
 import { useTheme } from '../ui';
 import { enabledForProject, useExtensions } from '../modules/registry';
@@ -56,6 +57,8 @@ export async function buildCommands(o: {
     ...(useAuth().isAdmin.value
       ? [go(gNav, 'go:settings', t('sidebar.settings'), '/w/settings', 'g s')]
       : []),
+    // PLNRAPP-931: the replay of the others' changes since the last absence, by hand
+    { id: 'away', label: t('history.away.title'), group: gNav, run: () => openReplay() },
   ];
 
   const [spaces, projects] = await Promise.all([
