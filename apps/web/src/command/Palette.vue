@@ -61,7 +61,14 @@ const items = computed<Item[]>(() => {
     return [{ id: 'ok', label: c.confirm ?? c.label, group: c.label, run: c.run }];
   }
   const ws = norm(query.value).split(/\s+/).filter(Boolean);
-  const cs = cmds.value.filter((c) => ws.every((w) => norm(c.label).includes(w)));
+  const cs = cmds.value.filter((c) => !c.withQuery && ws.every((w) => norm(c.label).includes(w)));
+  // C-modules v17: commands on the text itself (an AI command) — after every match, so Enter still opens a found task
+  const q = query.value.trim();
+  const withQuery = q
+    ? cmds.value
+        .filter((c) => c.withQuery)
+        .map((c) => ({ ...c, id: `q:${c.id}`, label: `${c.label}: «${q}»`, run: () => c.run(q) }))
+    : [];
   void search.ready.value;
   const hits = ws.length ? search.search(query.value) : [];
   const gT = t('cmd.groupTasks');
@@ -81,6 +88,7 @@ const items = computed<Item[]>(() => {
         run: () => void router.push(h.to),
       })),
     ),
+    ...withQuery,
   ];
 });
 

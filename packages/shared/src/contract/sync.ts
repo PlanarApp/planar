@@ -48,7 +48,15 @@ export const syncPullSchema = z.object({
 export const syncPushRequestSchema = z.object({
   clientId: z.uuid(),
   mutations: z
-    .array(z.object({ id: int.positive(), name: z.string(), args: z.unknown() }))
+    .array(
+      z.object({
+        id: int.positive(),
+        name: z.string(),
+        args: z.unknown(),
+        // C-sync v4 (PLNRAPP-932): made by a text command — activity.via
+        via: z.literal('command').optional(),
+      }),
+    )
     .max(100),
 });
 

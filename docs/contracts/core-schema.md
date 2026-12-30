@@ -304,6 +304,7 @@ scope: space · write: server · bootstrap: no · indexes: taskId
 | `taskId` | uuid | no FK |
 | `actorId` | uuid | |
 | `viaTokenId` | uuid? | id of the API token if the record was made through a token (CR-10), otherwise null |
+| `via` | enum(command)? | `command` — the mutation came from a text command (C-sync v4 `mutations[].via`, C-schema v33), otherwise null |
 | `kind` | enum(created,updated,deleted,assignee_added,assignee_removed,label_added,label_removed,commented) | |
 | `changes` | obj | `updated`: `{<field>: [old, new]}` without `updatedAt`, `rank`; `assignee_*`: `{userId}`; `label_*`: `{labelId}`; `commented`: `{commentId}`; otherwise `{}` |
 | `createdAt` | ts | |

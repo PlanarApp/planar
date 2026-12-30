@@ -121,6 +121,11 @@ function change(f: string, pair: unknown): string {
 
 // PLNRAPP-825: a run of equal actions (oldest first) — one entry; the author — an avatar next to it
 function describe(acts: Row<'activity'>[]): string {
+  const text = describeActs(acts);
+  // PLNRAPP-932: a run never mixes command and manual records (actKey)
+  return acts[0]!.via === 'command' ? t('task.act.viaCommand', { what: text }) : text;
+}
+function describeActs(acts: Row<'activity'>[]): string {
   const a = acts[0]!;
   if (a.kind === 'updated') {
     const fields = Object.entries(mergeChanges(acts))

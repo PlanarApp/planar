@@ -8,7 +8,8 @@ import { groupLevels, type GroupLevelRow } from '../layout/groups';
 import type { GroupScope } from './types';
 
 export * from './types';
-export { mutate, newId, rankBetween, useQuery } from '../sync';
+export { mutate, mutateMany, newId, rankBetween, useQuery } from '../sync';
+export { formatDue } from '../views/list/due';
 /** Is the data module on for the project (C-schema v16); in summaries — for the projects of the scope. */
 export { enabledForProject, useExtensions } from './registry';
 /** PLNRAPP-202: the indicator of background work (C-modules v15) */

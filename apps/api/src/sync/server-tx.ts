@@ -23,6 +23,8 @@ export interface ServerTxCtx {
   tokenId?: string;
   /** ISO ts for activity; default — current time */
   now?: string;
+  /** PLNRAPP-932: the mutation came from a text command (activity.via) */
+  via?: 'command';
 }
 
 type Wire = Record<string, unknown>;
@@ -737,6 +739,7 @@ export class ServerTx implements Tx {
         kind,
         changes,
         viaTokenId: this.ctx.tokenId ?? null,
+        via: this.ctx.via ?? null,
         createdAt: this.ctx.now ?? new Date().toISOString(),
       }),
     );

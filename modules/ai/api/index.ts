@@ -10,6 +10,7 @@ import { tasksEngine } from './engines.js';
 import { EngineController } from './monitor.controller.js';
 import { AgentController } from './agent.controller.js';
 import { AiController } from './controller.js';
+import { CommandController } from './command.controller.js';
 import { HarnessController } from './harness.controller.js';
 import { PacksController } from './packs.controller.js';
 import { EMAIL_QUEUE, handleEmail, isYes, replied, textOf, type EmailData } from './email.js';
@@ -32,6 +33,7 @@ import {
     PacksController,
     AgentController,
     EngineController,
+    CommandController,
   ],
 })
 class AiModule {}
@@ -39,6 +41,18 @@ class AiModule {}
 export { pickModel, resolveConnection, secretOf } from './connections.js';
 export { generateStructured, checkConnection, costOf, type LlmConnection } from './llm.js';
 export { MAX_RESTARTS } from '../shared/index.js';
+export {
+  commandContext,
+  commandIntent,
+  commandPrompt,
+  llmInterpret,
+  planCommand,
+  resolveIntent,
+  type CommandInput,
+  type CommandIntent,
+  type Interpret,
+} from './command.js';
+export { resolveDate } from './command-dates.js';
 export { EngineAborted, sweep, tracked } from './monitor.js';
 export { parseInstructionPage } from './harness.js';
 export { aiPackTools } from './pack-tools.js';

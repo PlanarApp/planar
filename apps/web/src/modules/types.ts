@@ -67,6 +67,8 @@ export interface CommandCtx {
   route: RouteLocationNormalizedLoaded;
   selectedTaskIds: string[];
   projectId?: string;
+  /** the palette's text — for commands with `withQuery` (C-modules v17) */
+  query?: string;
 }
 export interface CommandDef {
   id: string;
@@ -76,6 +78,11 @@ export interface CommandDef {
   group?: LocalizedText;
   /** visible also in the "New task" button menu of the view (C-modules v11) */
   newTaskMenu?: boolean;
+  /**
+   * C-modules v17 (PLNRAPP-932): the command works on the palette's text — shown only with a non-empty query, after
+   * every match, as «label: «query»»; `run` gets it in `ctx.query`
+   */
+  withQuery?: boolean;
   when?: (ctx: CommandCtx) => boolean;
   run: (ctx: CommandCtx) => void | Promise<void>;
 }

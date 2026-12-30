@@ -422,6 +422,8 @@ export const activity = pgTable(
     kind: text().notNull(),
     changes: obj().notNull(),
     viaTokenId: uuid(),
+    // PLNRAPP-932: 'command' — made by a text command
+    via: text(),
     createdAt: createdAt(),
   },
   (t) => [

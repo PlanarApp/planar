@@ -50,6 +50,25 @@ const projectTasks = async (projectId: string): Promise<WorkActivity[]> =>
 
 export const web = defineWebModule({
   id: 'ai',
+  // PLNRAPP-932: the palette's text → a plan of mutations (preview, «Undo»); the palette is on mobile too
+  commands: [
+    {
+      id: 'command',
+      label: { ru: 'Выполнить командой', en: 'Run as a command' },
+      group: label,
+      icon: Sparkles,
+      withQuery: true,
+      run: async (ctx) => {
+        const { runCommand } = await import('./command');
+        await runCommand({
+          text: ctx.query ?? '',
+          projectId: ctx.projectId,
+          selectedTaskIds: ctx.selectedTaskIds,
+        });
+      },
+    },
+  ],
+  topbar: [{ id: 'command', component: () => import('./CommandHost.vue') }],
   taskPanels: [
     {
       id: 'runs',
