@@ -4,8 +4,8 @@ import { api, ApiError } from '../api/http';
 import { passkeyProof, type Proof } from '../api/security';
 import { clearLocal, localOwner, syncState } from '../sync';
 
-/** timezone — only in the own profile (/api/auth/me), not in the users replica */
-export type User = Row<'users'> & { timezone?: string | null };
+/** timezone, hidePresence — only in the own profile (/api/auth/me), not in the users replica */
+export type User = Row<'users'> & { timezone?: string | null; hidePresence?: boolean };
 
 const KEY = 'planar.user';
 const store = (u: User | null) => {

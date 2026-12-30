@@ -47,7 +47,7 @@ function onWeek(v: string | null) {
 const f = reactive({ name: user.value?.name ?? '', email: user.value?.email ?? '', password: '' });
 const msg = ref('');
 const fileInput = ref<HTMLInputElement>();
-const err = reactive({ profile: '', password: '', avatar: '', timezone: '' });
+const err = reactive({ profile: '', password: '', avatar: '', timezone: '', presence: '' });
 
 async function patch(body: Record<string, unknown>) {
   const r = await api<{ user: User }>('PATCH', `/api/users/${user.value!.id}`, body);
@@ -115,6 +115,16 @@ async function onZone(v: string | null) {
     await patch({ timezone: v });
   } catch (e) {
     err.timezone = errText(e, t);
+  }
+}
+
+// PLNRAPP-933: others see me on an open task/doc/project (the presence socket picks the change up at once)
+async function onPresence(show: boolean) {
+  err.presence = '';
+  try {
+    await patch({ hidePresence: !show });
+  } catch (e) {
+    err.presence = errText(e, t);
   }
 }
 
@@ -239,6 +249,20 @@ const themes = () => [
           </div>
           <p v-if="err.timezone" role="alert" class="text-sm text-danger">{{ err.timezone }}</p>
         </div>
+      </section>
+      <section class="flex flex-col gap-3" :aria-label="t('profile.privacy')">
+        <h2 class="text-lg font-semibold">{{ t('profile.privacy') }}</h2>
+        <label class="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            :checked="!user.hidePresence"
+            data-testid="show-presence"
+            @change="onPresence(($event.target as HTMLInputElement).checked)"
+          />
+          {{ t('profile.showPresence') }}
+        </label>
+        <p class="text-xs text-fg-muted">{{ t('profile.showPresenceHint') }}</p>
+        <p v-if="err.presence" role="alert" class="text-sm text-danger">{{ err.presence }}</p>
       </section>
       <section class="flex flex-col gap-3" :aria-label="t('profile.notifications')">
         <h2 class="text-lg font-semibold">{{ t('profile.notifications') }}</h2>

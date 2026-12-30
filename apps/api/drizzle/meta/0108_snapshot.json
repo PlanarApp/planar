@@ -1,5 +1,5 @@
 {
-  "id": "f687b63f-a306-4b8b-91cb-369c0aab2044",
+  "id": "d3202aec-c6a5-442d-915a-5e9b8b19ab91",
   "prevId": "5ed00cc2-a19b-4179-bb16-e95f99a7440c",
   "version": "7",
   "dialect": "postgresql",
@@ -69,21 +69,6 @@
               "asc": true,
               "nulls": "last"
             },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "activity_created_at_index": {
-          "name": "activity_created_at_index",
-          "columns": [
             {
               "expression": "created_at",
               "isExpression": false,
@@ -3923,6 +3908,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "hide_presence": {
+          "name": "hide_presence",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "deactivated_at": {
           "name": "deactivated_at",

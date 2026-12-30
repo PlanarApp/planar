@@ -14,5 +14,6 @@ Planar — быстрый и простой трекер задач для ко�
 - [MCP](/ru/mcp) — подключение ИИ-агентов
 - [REST API](/ru/rest) — `/api/v1`, OpenAPI
 - [Разработка модулей](/ru/modules)
+- [Команды на естественном языке](/ru/ai-commands) — много задач одной фразой
 
 Репозиторий: https://gitlab.com/planarhq/planar (зеркало: https://github.com/PlanarApp/planar). Домены planarhq.com, docs.planarhq.com, demo.planarhq.com — планируемые, ещё не зарегистрированы. Адреса hello@ и security@ тоже планируемые; о проблемах безопасности см. `SECURITY.md` в репозитории.

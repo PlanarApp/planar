@@ -19,7 +19,9 @@ export interface Cmd {
   shortcut?: string;
   /** confirmation text: the command runs after the second Enter */
   confirm?: string;
-  run: () => void | Promise<void>;
+  /** works on the palette's text (CommandDef.withQuery) */
+  withQuery?: boolean;
+  run: (query?: string) => void | Promise<void>;
 }
 type T = (key: string, named?: Record<string, unknown>) => string;
 const byRank = (a: { rank: string }, b: { rank: string }) =>
@@ -196,7 +198,8 @@ export async function buildCommands(o: {
         group: c.group ? txt(c.group) : t('cmd.groupModules'),
         icon: c.icon,
         shortcut: c.shortcut,
-        run: () => c.run(ctx),
+        withQuery: c.withQuery,
+        run: (query?: string) => c.run({ ...ctx, query }),
       });
   return out;
 }

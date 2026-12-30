@@ -226,7 +226,10 @@ export function createClient(db: PlanarDB) {
    * a transaction per item — a bulk action does not wait N times for IndexedDB and for push/pull rebases
    * between items. All or nothing: an error of any item rolls back the whole batch.
    */
-  async function mutateMany(list: { name: string; input: unknown }[]): Promise<void> {
+  async function mutateMany(
+    list: { name: string; input: unknown }[],
+    o: { via?: 'command' } = {},
+  ): Promise<void> {
     const items = list.map(({ name, input }) => {
       const def = registry.get(name);
       if (!def) throw new MutatorError('invalid_args', `неизвестный мутатор: ${name}`);
@@ -245,7 +248,7 @@ export function createClient(db: PlanarDB) {
       for (const x of items) {
         const undo: Undo[] = [];
         await x.def.run(new DexieTx(db, undo, changes), x.data, ctx(createdAt));
-        await db._queue.add({ name: x.name, args: x.args, createdAt, undo });
+        await db._queue.add({ name: x.name, args: x.args, createdAt, undo, ...o });
       }
     });
     emit(changes);
@@ -690,7 +693,12 @@ export function createClient(db: PlanarDB) {
     if (!items.length) return false;
     const body = {
       clientId,
-      mutations: items.map((q) => ({ id: q.id!, name: q.name, args: q.args })),
+      mutations: items.map((q) => ({
+        id: q.id!,
+        name: q.name,
+        args: q.args,
+        ...(q.via && { via: q.via }),
+      })),
     };
     let res: unknown;
     try {

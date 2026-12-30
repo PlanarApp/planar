@@ -192,7 +192,7 @@ async function moduleHooks(
 export async function runMutation(
   tx: Q,
   userId: string,
-  m: { name: string; args: unknown },
+  m: { name: string; args: unknown; via?: 'command' },
   notified: string[],
   tokenId?: string,
   opts: RunOpts = {},
@@ -201,7 +201,7 @@ export async function runMutation(
   if (!def) throw new Reject('unknown_mutator', `нет мутатора ${m.name}`);
   const args = def.args.safeParse(m.args);
   if (!args.success) throw new Reject('invalid_args', args.error.message);
-  const sctx = { userId, tokenId };
+  const sctx = { userId, tokenId, ...(m.via && { via: m.via }) };
   const stx = new ServerTx(tx, sctx, { system: opts.system, cache: opts.cache });
   const now = new Date().toISOString();
   try {

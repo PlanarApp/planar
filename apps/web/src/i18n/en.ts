@@ -364,6 +364,15 @@ export default {
     weekSun: 'Sunday',
     timezone: 'Time zone',
     timezoneSystem: 'System',
+    privacy: 'Privacy',
+    showPresence: 'Show my presence',
+    showPresenceHint:
+      'Others see your avatar on an open task, doc or project and «typing…» next to fields. When off, you still see others.',
+  },
+  presence: {
+    here: 'Here now: {names}',
+    typing: '{names} is typing…',
+    typingMany: '{names} are typing…',
   },
   plan: {
     title: 'Planning',
@@ -1083,6 +1092,7 @@ export default {
       label_removed: 'removed label: {what}',
       merged_into: 'merged the task into {what}',
       merged_from: 'merged into this task: {what}',
+      viaCommand: '{what} · by command',
     },
   },
   list: {

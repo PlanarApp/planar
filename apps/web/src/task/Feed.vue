@@ -40,8 +40,12 @@ import { EMPTY_DOC, useDraftFiles } from './commentFiles';
 import { commentJump } from './jump';
 import { useTaskDetails } from './details';
 import { router } from '../router';
+import { usePresence } from '../presence/presence';
+import PresenceTyping from '../presence/PresenceTyping.vue';
 
 const props = defineProps<{ task: TaskView }>();
+// PLNRAPP-933: «typing…» at the comment field (the same room as the task header)
+const presence = usePresence('tasks', () => props.task.id);
 const { t, te, locale } = useI18n();
 const { user } = useAuth();
 // comment.resolve: the assignee, the author or an admin of the comment's space (the mutator's rule)
@@ -121,6 +125,11 @@ function change(f: string, pair: unknown): string {
 
 // PLNRAPP-825: a run of equal actions (oldest first) — one entry; the author — an avatar next to it
 function describe(acts: Row<'activity'>[]): string {
+  const text = describeActs(acts);
+  // PLNRAPP-932: a run never mixes command and manual records (actKey)
+  return acts[0]!.via === 'command' ? t('task.act.viaCommand', { what: text }) : text;
+}
+function describeActs(acts: Row<'activity'>[]): string {
   const a = acts[0]!;
   if (a.kind === 'updated') {
     const fields = Object.entries(mergeChanges(acts))
@@ -330,6 +339,7 @@ async function send() {
   setDraft(null);
   composer.value?.clear();
   files.clear();
+  presence.idle();
   await mutate('comment.create', {
     id: newId(),
     taskId: props.task.id,
@@ -385,10 +395,13 @@ defineExpose({ focusComposer: () => composer.value?.focus() });
       </Button>
       <CommentThread :key="thread.id" :comment="thread" />
     </div>
+    <PresenceTyping v-if="!thread" :presence="presence" field="comment" />
     <DraftFiles
-      v-else
+      v-if="!thread"
       :draft="files"
       class="shrink-0 rounded-md border border-border-strong bg-bg p-2"
+      @input="presence.typing('comment')"
+      @focusout="presence.idle()"
     >
       <Editor
         ref="composer"

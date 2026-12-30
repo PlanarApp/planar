@@ -24,7 +24,7 @@ The state at a moment `T` is the current state with the task journal after `T` u
 `GET /api/v1/projects/{id}/history?at=<ISO>` = MCP `project_history` (C-ext operation in `apps/api/src/rest/ext/tasks.ts`, `projectHistory` in `tasks.service.ts`):
 
 1. the project must be visible to the user now (`visibleProject`, 404 otherwise); `T` older than `CHANGES_DAYS` → `400 invalid_request` (`from` = now − 30 days; `activity` itself reaches further, the limit keeps rank and deleted tasks honest);
-2. tasks of the project now + `activity` after `T` of those tasks, of tasks deleted in the space and of tasks moved out of the project (`changes->'projectId'->>0 = project`); index `activity(created_at)` (migration `0108_activity_created_at`);
+2. tasks of the project now + `activity` after `T` of those tasks, of tasks deleted in the space and of tasks moved out of the project (`changes->'projectId'->>0 = project`); index `activity(created_at)` (migration `0110_activity_created_at`);
 3. tasks moved out to projects the user cannot see now are dropped entirely;
 4. `changes` snapshots at or before `T` for these tasks; `projectStateAt` keeps the tasks of the project not archived at `T`.
 

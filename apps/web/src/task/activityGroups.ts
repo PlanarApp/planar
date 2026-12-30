@@ -8,7 +8,7 @@ type Act = Row<'activity'>;
  */
 export function actKey(a: Act): string {
   const fields = a.kind === 'updated' ? Object.keys(a.changes as object).sort() : [];
-  return [a.actorId, a.kind, ...fields].join('\u0000');
+  return [a.actorId, a.kind, a.via ?? '', ...fields].join('\u0000');
 }
 
 /**

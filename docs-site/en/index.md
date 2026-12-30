@@ -14,5 +14,6 @@ Planar is a fast, simple task tracker for teams, with a local replica of your da
 - [MCP](/mcp): connect AI agents
 - [REST API](/rest): `/api/v1`, OpenAPI
 - [Developing modules](/modules)
+- [Natural-language commands](/ai-commands): many tasks with one phrase
 
 Repository: https://gitlab.com/planarhq/planar (mirror: https://github.com/PlanarApp/planar). The domains planarhq.com, docs.planarhq.com and demo.planarhq.com are planned and not registered yet; the hello@ and security@ addresses are planned too. For security issues see `SECURITY.md` in the repository.
