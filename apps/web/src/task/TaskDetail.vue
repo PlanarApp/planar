@@ -99,6 +99,9 @@ import { useFieldDefs } from '../fields';
 import { isEmptyValue } from './emptyFields';
 import Editor from './editor/Editor.vue';
 import Feed from './Feed.vue';
+import { usePresence } from '../presence/presence';
+import PresenceAvatars from '../presence/PresenceAvatars.vue';
+import PresenceTyping from '../presence/PresenceTyping.vue';
 import { ASIDE_DEFAULT, ASIDE_MIN, asideMax, asideWidth, setAsideWidth } from './asideWidth';
 import {
   useAttachments,
@@ -176,6 +179,9 @@ const statusColor = computed(
 const memberList = computed(() =>
   (members.value ?? []).map((m) => ({ id: m.id, name: m.name, avatarFile: m.avatarFile })),
 );
+
+// PLNRAPP-933: who else has the task open, and which field they edit
+const presence = usePresence('tasks', () => props.task.id);
 
 // --- header
 const title = ref(props.task.title);
@@ -639,6 +645,7 @@ const panelComponent = computed(() => {
           @click="copyLink"
         />
       </nav>
+      <PresenceAvatars :presence="presence" />
       <!-- закрепить: боковая панель отодвигает экран, иначе — поверх (PLNRAPP-65) -->
       <IconButton
         v-if="sideSheet && !isMobile"
@@ -721,12 +728,22 @@ const panelComponent = computed(() => {
             class="block w-full min-w-0 resize-none overflow-hidden rounded-md bg-transparent px-2 py-1.5 -mx-2 text-2xl font-semibold leading-snug outline-none hover:bg-bg-muted focus-visible:ring-2 ring-focus"
             @keydown.enter.prevent="commitTitle"
             @keydown.esc.stop.prevent="cancelTitle"
-            @blur="commitTitle"
+            @input="presence.typing('title')"
+            @blur="(commitTitle(), presence.idle())"
           />
+          <PresenceTyping :presence="presence" field="title" />
         </header>
 
-        <section :aria-label="t('task.description')" class="text-base">
-          <h3 class="mb-1 text-sm font-medium text-fg-muted">{{ t('task.description') }}</h3>
+        <section
+          :aria-label="t('task.description')"
+          class="text-base"
+          @input="presence.typing('description')"
+          @focusout="presence.idle()"
+        >
+          <div class="mb-1 flex items-baseline gap-2">
+            <h3 class="text-sm font-medium text-fg-muted">{{ t('task.description') }}</h3>
+            <PresenceTyping :presence="presence" field="description" />
+          </div>
           <Editor
             :members="memberList"
             :label="t('task.description')"

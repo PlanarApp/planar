@@ -32,6 +32,8 @@ scope: global · write: server · bootstrap: yes · indexes: login
 DB only: `password_hash text` (argon2id). Never goes onto the wire.
 DB only: `timezone text?` — IANA zone of the profile (PLNRAPP-160; the client saves the browser's zone while empty); only in `/api/auth/me` and the `PATCH /api/users/:id` response.
 
+DB only: `hide_presence boolean` (default false, PLNRAPP-933; `hidePresence` in JSON) — the user hides their presence (§«Presence» of C-sync in core.md); like `timezone` — only in `/api/auth/me` and the `PATCH /api/users/:id` response, not in the replica.
+
 #### spaces
 scope: space · write: admin · bootstrap: yes · indexes: —
 

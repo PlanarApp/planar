@@ -364,6 +364,15 @@ export default {
     weekSun: 'Воскресенье',
     timezone: 'Часовой пояс',
     timezoneSystem: 'Системный',
+    privacy: 'Конфиденциальность',
+    showPresence: 'Показывать моё присутствие',
+    showPresenceHint:
+      'Другие видят ваш аватар в открытой задаче, документе или проекте и «печатает…» у полей. Если выключить — вы по-прежнему видите других.',
+  },
+  presence: {
+    here: 'Сейчас здесь: {names}',
+    typing: '{names} печатает…',
+    typingMany: '{names} печатают…',
   },
   calendar: {
     prev: 'Назад',
