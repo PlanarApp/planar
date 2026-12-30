@@ -512,6 +512,7 @@ export const notifications = pgTable(
         'due_changed',
         'due_soon',
         'due_now',
+        'risk_radar',
       ]),
     ),
   ],

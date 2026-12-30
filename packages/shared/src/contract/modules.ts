@@ -92,6 +92,7 @@ export const DATA_MODULE_IDS = [
   'dashboards',
   'docs',
   'ai',
+  'radar',
 ] as const;
 
 /** Data modules that also need the workspace switch (settings.enabled_modules): on in a project only when on in both (PLNRAPP-241). */

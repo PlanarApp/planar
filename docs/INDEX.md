@@ -57,6 +57,10 @@ generated: true
 
 ## Прочие документы
 
+### Описания систем (guide)
+
+- [docs/guides/risk-radar.md](guides/risk-radar.md) — Risk radar (radar module) — signals of stuck and burning work, their rules and thresholds, «Not important», the daily digest, REST/MCP
+
 ### Планы (plan)
 
 - [docs/roadmap.md](roadmap.md) — Роадмап Planar: MVP + v1(часть) + API-токены и MCP за 24 ч параллельной работы — модули, задачи, волны, контракты, приёмка

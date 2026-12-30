@@ -89,6 +89,7 @@ const TITLES: Record<string, string> = {
   start_today: 'Сегодня начало задачи',
   due_soon: 'Скоро срок задачи',
   due_now: 'Срок задачи наступил',
+  risk_radar: 'Радар рисков',
 };
 
 /** 'YYYY-MM-DD' → 'DD.MM.YYYY'; null — "без срока" */

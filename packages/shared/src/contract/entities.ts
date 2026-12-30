@@ -276,6 +276,7 @@ export const entitySchemas = {
       'due_changed',
       'due_soon',
       'due_now',
+      'risk_radar',
     ]),
     taskId: uuid.nullable(),
     url: z.string().nullable(),
