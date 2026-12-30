@@ -60,6 +60,10 @@ export { uploadFile, type Uploaded } from '../api/files';
 export { api, ApiError } from '../api/http';
 export { sendTyping, onTyping, onReplicaChange } from '../sync';
 export { onMutationError } from '../sync';
+/** PLNRAPP-933: who has a row open (avatars in the header, «typing…» at a field) */
+export { usePresence, type Presence } from '../presence/presence';
+export { default as PresenceAvatars } from '../presence/PresenceAvatars.vue';
+export { default as PresenceTyping } from '../presence/PresenceTyping.vue';
 export { default as FilterBuilder } from '../views/saved/FilterBuilder.vue';
 export { default as GroupProjectPick } from '../views/GroupProjectPick.vue';
 export { default as PlanPanel } from '../views/PlanPanel.vue';

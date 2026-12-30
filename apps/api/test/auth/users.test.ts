@@ -153,6 +153,15 @@ describe('PATCH /api/users/:id', () => {
     expect((await findUser(db, u.id))!.timezone).toBe('Asia/Almaty');
     expect(toWire('users', (await findUser(db, u.id))!)).not.toHaveProperty('timezone');
   });
+
+  it('PLNRAPP-933 hidePresence: свой — сохраняется, в /api/auth/me, не уходит в синк', async () => {
+    const { u, cookie } = await as('member');
+    expect((await req('GET', '/api/auth/me', { cookie })).json().user.hidePresence).toBe(false);
+    expect((await patch(cookie, u.id, { hidePresence: true })).json().user.hidePresence).toBe(true);
+    expect((await req('GET', '/api/auth/me', { cookie })).json().user.hidePresence).toBe(true);
+    expect((await patch(cookie, u.id, { hidePresence: 'yes' })).statusCode).toBe(400);
+    expect(toWire('users', (await findUser(db, u.id))!)).not.toHaveProperty('hidePresence');
+  });
 });
 
 describe('смена пароля и сессии', () => {

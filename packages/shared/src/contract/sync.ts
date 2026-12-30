@@ -117,6 +117,33 @@ export const wsTypingClientSchema = z.object({
   id: z.string().min(1),
 });
 export const wsTypingServerSchema = wsTypingClientSchema.extend({ userId: z.string() });
+/**
+ * PLNRAPP-933 presence: the full state of a tab (rooms it shows, the field being edited), sent on change and every
+ * `PRESENCE_BEAT_MS`; hidden — the user turned their presence off (sees others, is not listed).
+ */
+export const wsPresenceClientSchema = z.object({
+  t: z.literal('presence'),
+  rooms: z
+    .array(
+      z.object({
+        entity: z.string().min(1).max(64),
+        id: z.string().min(1).max(64),
+        field: z.string().min(1).max(32).nullable(),
+      }),
+    )
+    .max(8),
+  hidden: z.boolean(),
+});
+/** Room roster (sent to the sockets of the room on its change): who is here and what field they edit. */
+export const wsPresenceServerSchema = z.object({
+  t: z.literal('presence'),
+  entity: z.string(),
+  id: z.string(),
+  users: z.array(z.object({ userId: z.string(), field: z.string().nullable() })),
+});
+export const PRESENCE_BEAT_MS = 1000;
+/** No beat for this long (lost network) — the socket leaves its rooms. */
+export const PRESENCE_TTL_MS = 2500;
 /** PLNRAPP-884: background work of a row changed (an AI run of a task): the client reloads it, no polling. */
 export const wsWorkServerSchema = z.object({
   t: z.literal('work'),
