@@ -430,6 +430,8 @@ export const activity = pgTable(
   },
   (t) => [
     index().on(t.taskId, t.createdAt),
+    // PLNRAPP-931: the time machine reads the activity after a moment across a project's tasks
+    index().on(t.createdAt),
     check(
       'activity_kind_check',
       inList(t.kind, [

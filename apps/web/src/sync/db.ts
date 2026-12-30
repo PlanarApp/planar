@@ -38,7 +38,9 @@ export interface MetaRow {
     | 'schema'
     | 'protocol'
     | 'heavy'
-    | 'heavyAfter';
+    | 'heavyAfter'
+    /** PLNRAPP-931: when the replica was bootstrapped — the local activity (history) starts here */
+    | 'bootstrapAt';
   value: string | number;
 }
 

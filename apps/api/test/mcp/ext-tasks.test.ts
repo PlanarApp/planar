@@ -26,6 +26,7 @@ const PARITY_TASKS: Record<string, string> = {
   'POST /api/v1/comments/{id}/reactions': 'toggle_reaction',
   'DELETE /api/v1/comments/{id}': 'delete_comment',
   'GET /api/v1/tasks/{task}/activity': 'task_activity',
+  'GET /api/v1/projects/{id}/history': 'project_history',
 };
 
 const db = newDb();
@@ -80,6 +81,62 @@ const mk = async (title: string) =>
     id: string;
     key: string;
   };
+
+describe('машина времени: project_history (PLNRAPP-931)', () => {
+  it('задачи проекта на прошлый момент: заголовок и исполнители тогда, созданная позже — нет; чужой — 404', async () => {
+    const a = await mk('Было');
+    await new Promise((r) => setTimeout(r, 20));
+    const at = new Date().toISOString();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(
+      (
+        await rest(admin, 'PATCH', `/tasks/${a.id}`, {
+          title: 'Стало',
+          assigneeIds: [w.member.userId],
+        })
+      )[0],
+    ).toBe(200);
+    const b = await mk('Позже');
+    const [st, res] = await rest(
+      read,
+      'GET',
+      `/projects/${w.projectId}/history?at=${encodeURIComponent(at)}`,
+    );
+    expect(st).toBe(200);
+    const past = res.data.tasks as {
+      id: string;
+      title: string;
+      assigneeIds: string[];
+      key: string;
+    }[];
+    expect(past.find((t) => t.id === a.id)).toMatchObject({
+      title: 'Было',
+      assigneeIds: [],
+      key: a.key,
+    });
+    expect(past.some((t) => t.id === b.id)).toBe(false);
+    expect(res.data.at).toBe(at);
+    expect(res.data.from < at).toBe(true);
+    // now — the current state
+    const [, now] = await rest(
+      admin,
+      'GET',
+      `/projects/${w.projectId}/history?at=${encodeURIComponent(new Date().toISOString())}`,
+    );
+    expect(now.data.tasks.find((t: { id: string }) => t.id === a.id)).toMatchObject({
+      title: 'Стало',
+      assigneeIds: [w.member.userId],
+    });
+    expect(
+      (
+        await rest(outsider, 'GET', `/projects/${w.projectId}/history?at=${encodeURIComponent(at)}`)
+      )[0],
+    ).toBe(404);
+    expect(
+      (await rest(admin, 'GET', `/projects/${w.projectId}/history?at=2000-01-01T00:00:00Z`))[0],
+    ).toBe(400);
+  });
+});
 
 describe('задачи: операции REST v1', () => {
   it('PARITY_TASKS равен операциям области; удаления — danger', () => {
