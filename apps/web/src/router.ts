@@ -38,6 +38,8 @@ export const router = createRouter({
     { path: '/p/:projectId/:view?', name: 'project', component: screen('Group') },
     { path: '/t/:key', name: 'task', component: screen('Task') },
     { path: '/about', name: 'about', component: screen('About') },
+    // PLNRAPP-934: phone capture; POST /capture/share is taken by the service worker (public/capture-sw.js)
+    { path: '/capture', name: 'capture', component: screen('Capture') },
     // workspace settings — the «Settings» tab of «All» (/w/settings?s=…); the old address leads there
     {
       path: '/settings/:section?',

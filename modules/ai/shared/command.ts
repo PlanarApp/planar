@@ -13,6 +13,7 @@ export interface CommandMutation {
 export const COMMAND_FIELDS = [
   'created',
   'title',
+  'description',
   'status',
   'priority',
   'dueDate',

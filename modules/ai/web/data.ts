@@ -407,6 +407,7 @@ const dict = {
   },
   cmdF_created: { ru: 'Новая задача в проекте', en: 'New task in project' },
   cmdF_title: { ru: 'Название', en: 'Title' },
+  cmdF_description: { ru: 'Описание', en: 'Description' },
   cmdF_status: { ru: 'Статус', en: 'Status' },
   cmdF_priority: { ru: 'Приоритет', en: 'Priority' },
   cmdF_dueDate: { ru: 'Срок', en: 'Due date' },

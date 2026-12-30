@@ -58,6 +58,22 @@ watch(
   () => route.fullPath,
   () => (mobileNav.value = false),
 );
+// PLNRAPP-934: captures saved offline or shared while the app was closed — a reminder at start and back online
+const remindCaptures = async () => {
+  if (route.name === 'capture') return;
+  const { listCaptures } = await import('../capture/queue');
+  const n = (await listCaptures().catch(() => [])).length;
+  if (n)
+    toast(t('capture.pending', { n }), 10_000, {
+      label: t('capture.open'),
+      run: () => void router.push('/capture'),
+    });
+};
+onMounted(() => {
+  void remindCaptures();
+  window.addEventListener('online', remindCaptures);
+});
+onBeforeUnmount(() => window.removeEventListener('online', remindCaptures));
 // the first sign-in after the cloud created the instance (GET /api/auth/handoff -> ?welcome=1): how to sign in next time
 const { user } = useAuth();
 const router = useRouter();

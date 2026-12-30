@@ -435,6 +435,82 @@ describe('команды: подтверждение, права, непонят
   });
 });
 
+describe('захват с телефона: режим capture (PLNRAPP-934)', () => {
+  const interpretOf =
+    (intent: CommandIntent): Interpret =>
+    async () => ({ intent, usage: { inputTokens: 1, outputTokens: 1, cost: null } });
+
+  it('только новые задачи в выбранном проекте: изменения, удаление, цели и подзадачи цели отброшены', async () => {
+    const r = await planCommand(
+      db,
+      {
+        userId: w.member.userId,
+        text: 'купить домен, позвонить Ивану',
+        projectId: w.projectId,
+        today: TODAY,
+        mode: 'capture',
+      },
+      interpretOf({
+        summary: 'Две задачи',
+        targets: { filter: { assignee: 'me' } },
+        set: { priority: 1 },
+        remove: 'delete',
+        create: [
+          {
+            title: 'Купить домен',
+            description: 'planar.example\nhttps://example.com/domains',
+            dueDate: 'завтра',
+            assignees: ['me'],
+            parent: 'target',
+            project: 'Чужой проект',
+          },
+          { title: 'Позвонить Ивану' },
+        ],
+      }),
+    );
+    const p = r.plan;
+    expect(p.items.map((i) => i.title)).toEqual(['Купить домен', 'Позвонить Ивану']);
+    expect(p.mutations.map((m) => m.name)).toEqual(['task.create', 'task.create']);
+    const first = p.mutations[0]!.args;
+    expect(first.projectId).toBe(w.projectId);
+    expect(first.parentId).toBeUndefined();
+    expect(first.dueDate).toBe('2026-12-31');
+    expect(first.description).toEqual({
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'planar.example' }] },
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'https://example.com/domains' }],
+        },
+      ],
+    });
+    expect(p.items[0]!.changes).toContainEqual({
+      field: 'description',
+      from: null,
+      to: 'planar.example\nhttps://example.com/domains',
+    });
+    expect(p.unknown).toEqual([]);
+    // the plan applies as the palette's does: the task with its description
+    const res = await apply(w.member.userId, p.mutations);
+    expect(res.every((x) => x.ok)).toBe(true);
+    const t = await task(first.id as string);
+    expect(t.title).toBe('Купить домен');
+    expect(t.description).toEqual(first.description);
+    expect(await assignees(t.id)).toEqual([w.member.userId]);
+  });
+
+  it('промпт захвата: правила заметки и «Note:»; у команды их нет', async () => {
+    const ctx = await ctxOf();
+    const cap = commandPrompt(ctx, 'баг: падает вход', 'capture');
+    expect(cap.system).toContain('captured from the phone');
+    expect(cap.prompt).toContain('Note: баг: падает вход');
+    const cmd = commandPrompt(ctx, 'x');
+    expect(cmd.system).not.toContain('captured from the phone');
+    expect(cmd.prompt).toContain('Command: x');
+  });
+});
+
 describe('команды: POST /api/ai/commands/plan', () => {
   const KEY = randomBytes(32).toString('base64');
   let srv: http.Server;
@@ -535,6 +611,32 @@ describe('команды: POST /api/ai/commands/plan', () => {
       )
     ).rows;
     expect(run).toEqual([{ kind: 'command', state: 'done', i: 100, o: 50, p: w.projectId }]);
+  });
+
+  it('захват: без проекта — 400; с проектом — только создание, расход «захват» в ai_runs', async () => {
+    expect((await call('member', { text: 'x', mode: 'capture' })).statusCode).toBe(400);
+    answer = {
+      summary: 'Задача из заметки',
+      set: { priority: 1 },
+      targets: { filter: { assignee: 'me' } },
+      create: [{ title: 'Починить вход', description: 'Скриншот приложен' }],
+    };
+    const r = await call('member', {
+      text: 'не работает вход на телефоне',
+      projectId: w.projectId,
+      mode: 'capture',
+      today: TODAY,
+    });
+    expect(r.statusCode).toBe(200);
+    const p = r.json().plan;
+    expect(p.mutations.map((m: { name: string }) => m.name)).toEqual(['task.create']);
+    expect(lastPrompt).toContain('captured from the phone');
+    const log = (
+      await db.execute(
+        sql`select log from ai_runs where kind = 'command' order by started_at desc limit 1`,
+      )
+    ).rows[0]!.log as string;
+    expect(log.startsWith('захват')).toBe(true);
   });
 
   it('модуль выключен в проекте — 403', async () => {

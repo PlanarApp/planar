@@ -14,6 +14,8 @@ const planBody = z.object({
   projectId: z.uuid().nullish(),
   selectedTaskIds: z.array(z.uuid()).max(COMMAND_MAX).optional(),
   today: z.iso.date().optional(),
+  /** PLNRAPP-934: a note from phone capture — only new tasks, in `projectId` (required) */
+  mode: z.enum(['command', 'capture']).optional(),
 });
 
 /**
@@ -33,6 +35,8 @@ export class CommandController {
     const b = parseBody(planBody, body);
     const db = this.core.db;
     const projectId = b.projectId ?? null;
+    if (b.mode === 'capture' && !projectId)
+      throw new HttpError(400, 'invalid_request', 'Для захвата нужен проект');
     if (projectId) {
       const p = (
         await db.execute(
@@ -68,13 +72,14 @@ export class CommandController {
           projectId,
           selectedTaskIds: b.selectedTaskIds,
           today: b.today,
+          mode: b.mode,
         },
         llmInterpret(conn),
       );
       // the spend counts in the daily limits and the usage report, like every AI call
       await record(
         'done',
-        `команда (${a.userId}): ${b.text}\n${r.plan.summary}\nизменений: ${r.plan.items.length}`,
+        `${b.mode === 'capture' ? 'захват' : 'команда'} (${a.userId}): ${b.text}\n${r.plan.summary}\nизменений: ${r.plan.items.length}`,
         r.usage,
       );
       return { plan: r.plan };
