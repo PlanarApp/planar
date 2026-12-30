@@ -57,6 +57,7 @@ import { formsForms, formsLinks } from '@planar/module-forms/api/schema';
 import { recurringRules } from '@planar/module-recurring/api/schema';
 import { templatesTemplates } from '@planar/module-templates/api/schema';
 import { workloadCapacities } from '@planar/module-workload/api/schema';
+import { radarSettings } from '@planar/module-radar/api/schema';
 import { sprintsCycles, sprintsSettings } from '@planar/module-sprints/api/schema';
 import { timeEntries, timeEstimates } from '@planar/module-time/api/schema';
 import {
@@ -904,7 +905,10 @@ async function insertAll(tx: Tx, now: Date) {
         cycleId: cycleOf(p.key, t),
         fields: fieldsOf(p.key, i),
         createdAt: at(created),
-        updatedAt: at(done ? Math.min(due ?? -1, -1) : cap(-(i % 5), -4, 0)),
+        // PLNRAPP-935: RDM-7 «Import from CSV» stuck in progress for 6 days — the radar's «no movement»
+        updatedAt: at(
+          p.key === 'RDM' && i === 6 ? -6 : done ? Math.min(due ?? -1, -1) : cap(-(i % 5), -4, 0),
+        ),
       });
       for (const l of who.split(','))
         assignees.push({
@@ -948,6 +952,16 @@ async function insertAll(tx: Tx, now: Date) {
   await ins(s.taskAssignees, assignees);
   await ins(s.taskLabels, taskLabels);
   await ins(s.taskLinks, [
+    // PLNRAPP-935: the stuck RDM-7 blocks RDM-6 — the radar's «blocks others»
+    {
+      id: uid('link:rdm'),
+      spaceId: spaceIds[0],
+      taskId: tid('RDM', 6),
+      targetId: tid('RDM', 5),
+      kind: 'blocks',
+      createdBy: uid_.maya,
+      createdAt: at(-6),
+    },
     {
       id: uid('link:1'),
       spaceId: spaceIds[1],
@@ -3636,6 +3650,17 @@ async function insertAll(tx: Tx, now: Date) {
       updatedAt: at(-30),
     })),
   );
+
+  // PLNRAPP-935: risk radar of Roadmap — a lower «no movement» threshold and any blocker counts, so the demo's
+  // «My day» shows several kinds of signals (overdue, no movement, blocks others); the other projects — defaults
+  await ins(radarSettings, [
+    {
+      projectId: pid('RDM'),
+      config: { staleDays: 3, blockingMin: 1 },
+      updatedBy: uid_.maya!,
+      updatedAt: at(-10),
+    },
+  ]);
 
   // PLNRAPP-576: comments are inserted past ServerTx — the tasks counters of assigned comments from them
   await tx.execute(recountAssignedComments);

@@ -5,6 +5,7 @@ import { AI_STATES, FIELD_OPERATORS, type FilterOperator } from '@planar/shared'
 import { formFields } from '@planar/module-forms/shared';
 import { aiActions, AI_RUN_EVENT_TYPES } from '@planar/module-ai/shared';
 import { projectTemplateSchema, taskTemplateSchema } from '@planar/module-templates/shared';
+import { radarFeed } from '@planar/module-radar/api';
 import { resetDemo, seedDemo } from '../src/db/seed-demo.js';
 import { testDb } from './db.js';
 
@@ -105,6 +106,15 @@ describe('seed-demo', () => {
     expect(n((d) => d === at(1))).toBeGreaterThanOrEqual(1);
     expect(n((d) => d < at(0))).toBeGreaterThanOrEqual(1);
     expect(n((d) => d > at(1))).toBeGreaterThanOrEqual(1);
+  });
+
+  it('PLNRAPP-935: радар рисков maya в Roadmap — просрочено, без движения, блокирует другие', async () => {
+    const [maya] = await q<{ id: string }>(`select id from users where login = 'maya'`);
+    const feed = await radarFeed(db, maya!.id, { now: NOW });
+    const rdm = feed.projects.find((p) => p.key === 'RDM')!;
+    expect([...new Set(rdm.signals.map((s) => s.kind))]).toEqual(
+      expect.arrayContaining(['overdue', 'stale', 'blocking']),
+    );
   });
 
   it('ИИ в комментариях страницы: решённое поручение и ответ бота в ветке', async () => {

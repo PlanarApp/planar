@@ -30,6 +30,8 @@ import { api as timelineApi } from '@planar/module-timeline/api';
 import * as timelineTables from '@planar/module-timeline/api/schema';
 import { api as importApi } from '@planar/module-import/api';
 import * as importTables from '@planar/module-import/api/schema';
+import { api as radarApi } from '@planar/module-radar/api';
+import * as radarTables from '@planar/module-radar/api/schema';
 import { api as workloadApi } from '@planar/module-workload/api';
 import * as workloadTables from '@planar/module-workload/api/schema';
 import { api as templatesApi } from '@planar/module-templates/api';
@@ -101,6 +103,7 @@ export const installed: InstalledModule[] = validateInstalled([
   { api: formsApi, tables: formsTables },
   { api: dashboardsApi, tables: dashboardsTables },
   { api: workloadApi, tables: workloadTables },
+  { api: radarApi, tables: radarTables },
   { api: timelineApi, tables: timelineTables },
   { api: templatesApi, tables: templatesTables },
   { api: emailApi, tables: emailTables },

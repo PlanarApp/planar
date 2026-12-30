@@ -8,6 +8,7 @@ import { Button } from '../ui';
 import { localToday } from '../views/filter';
 import TaskListView from '../views/list/TaskListView.vue';
 import { dayBlocks, MY_DAY_FILTER, planFor } from './myDay';
+import RadarPanel from './RadarPanel.vue';
 
 // «My day» tab of «My work» (PLNRAPP-864, PLNRAPP-868): the List of the level's projects with the «My day»
 // filter in the blocks «Today / Tomorrow / Later»; the rows follow the level's List settings (fields, their
@@ -31,26 +32,30 @@ const allToTomorrow = (list: TaskView[]) =>
 </script>
 
 <template>
-  <TaskListView
-    data-testid="my-day"
-    :source="source"
-    :settings="settings"
-    :project-id="projectId"
-    :filter="MY_DAY_FILTER"
-    :scope="scope"
-    :groups="blocks"
-    :dnd="false"
-    :quick-create="false"
-  >
-    <template #group-actions="{ group }">
-      <Button
-        v-if="group.key === 'today' && group.tasks.length"
-        size="sm"
-        variant="ghost"
-        data-testid="my-day-all-tomorrow"
-        @click="allToTomorrow(group.tasks)"
-        ><CalendarClock :size="14" aria-hidden="true" />{{ t('myDay.allToTomorrow') }}</Button
-      >
-    </template>
-  </TaskListView>
+  <!-- PLNRAPP-935: the risk radar above the day's list -->
+  <div class="flex min-h-0 flex-1 flex-col">
+    <RadarPanel :project-ids="scope.projectIds" />
+    <TaskListView
+      data-testid="my-day"
+      :source="source"
+      :settings="settings"
+      :project-id="projectId"
+      :filter="MY_DAY_FILTER"
+      :scope="scope"
+      :groups="blocks"
+      :dnd="false"
+      :quick-create="false"
+    >
+      <template #group-actions="{ group }">
+        <Button
+          v-if="group.key === 'today' && group.tasks.length"
+          size="sm"
+          variant="ghost"
+          data-testid="my-day-all-tomorrow"
+          @click="allToTomorrow(group.tasks)"
+          ><CalendarClock :size="14" aria-hidden="true" />{{ t('myDay.allToTomorrow') }}</Button
+        >
+      </template>
+    </TaskListView>
+  </div>
 </template>

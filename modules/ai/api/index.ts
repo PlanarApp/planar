@@ -1,6 +1,12 @@
 import { Module } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
-import type { AfterMutationCtx, JobDef, ModuleHookApi, MutationWrite } from '@planar/server-kit';
+import type {
+  AfterMutationCtx,
+  JobApi,
+  JobDef,
+  ModuleHookApi,
+  MutationWrite,
+} from '@planar/server-kit';
 import type { BackendModuleManifest } from '@planar/shared';
 import { uuidv7 } from '@planar/shared';
 import { AI_BOT_LOGIN, AI_BOT_NAME, shared } from '../shared/index.js';
@@ -24,6 +30,7 @@ import {
   retroTick,
   type RetroData,
 } from './retro.js';
+import { RADAR_TONE_QUEUE, radarTone } from './radar-tone.js';
 
 @Module({
   controllers: [
@@ -371,6 +378,12 @@ export const api: BackendModuleManifest = {
     { queue: RECONCILE_QUEUE, cron: '*/5 * * * *', retryLimit: 0, handler: tasksEngine },
     { queue: RETRO_QUEUE, retryLimit: 0, handler: handleRetro } satisfies JobDef<RetroData>,
     { queue: RETRO_TICK_QUEUE, cron: '17 * * * *', retryLimit: 0, handler: retroTick },
+    {
+      queue: RADAR_TONE_QUEUE,
+      cron: '41 * * * *',
+      retryLimit: 0,
+      handler: async (_: unknown, a: JobApi) => void (await radarTone(a)),
+    },
     {
       queue: EMAIL_QUEUE,
       retryLimit: 0,
