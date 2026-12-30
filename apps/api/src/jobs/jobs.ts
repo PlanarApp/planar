@@ -24,6 +24,7 @@ import {
   remindDue,
   remindDueTime,
 } from './due.js';
+import { RADAR_CRON, RADAR_QUEUE, radarDigest } from './radar.js';
 
 export const PUSH_OPTS = Symbol('PUSH_OPTS');
 
@@ -75,6 +76,12 @@ export class JobsService implements OnApplicationShutdown {
           cron: DUE_TIME_CRON,
           handler: async (_, api) =>
             this.push?.enqueue(await remindDueTime(this.db, api.systemUserId)),
+        });
+        await this.register(boss, null, {
+          queue: RADAR_QUEUE,
+          cron: RADAR_CRON,
+          handler: async (_, api) =>
+            this.push?.enqueue(await radarDigest(this.db, api.systemUserId)),
         });
         for (const m of installed)
           for (const j of (m.api.jobs ?? []) as JobDef[]) await this.register(boss, m.api.id, j);

@@ -9,6 +9,7 @@ import { area as instance } from './instance.js';
 import { area as integrations } from './integrations.js';
 import { area as mailgit } from './mailgit.js';
 import { area as planning } from './planning.js';
+import { area as radar } from './radar.js';
 import { area as spaces } from './spaces.js';
 import { area as tasks } from './tasks.js';
 import { area as templates } from './templates.js';
@@ -33,6 +34,7 @@ export const EXT_AREAS: ExtArea[] = [
   integrations,
   mailgit,
   dayplan,
+  radar,
 ];
 
 /** all operations; a duplicate tool or METHOD+path is a programming error */

@@ -2,7 +2,7 @@
 type: "registry"
 status: "active"
 module: ""
-updated: "2026-11-17"
+updated: "2026-12-30"
 summary: "Точка входа: модули docs/ по подпроектам, прочие документы по типам."
 related: []
 generated: true
@@ -25,6 +25,7 @@ generated: true
   - [docs/contracts/core-mutators.md](contracts/core-mutators.md) — Domain mutators of C-mutators v17 — names, args, rules; checked against domainMutators in packages/shared/test/check-mutators.ts [closed]
   - [docs/contracts/core-schema.md](contracts/core-schema.md) — Entities of C-schema v21 — tables, fields, nullability, scope/write/bootstrap/indexes; checked by the contract test [closed]
   - [docs/guides/mcp.md](guides/mcp.md) — Connecting an AI client to Planar over MCP: token, /mcp URL, configuration, tools, read/write permissions
+  - [docs/guides/time-machine.md](guides/time-machine.md) — Time machine (PLNRAPP-931) — a project and a task at a past moment, Restore, While you were away; how the state is reconstructed from activity and the changes journal
 - **design** — План модуля design: визуал Planar в стиле Linear — C-ui v3, оболочка, Список/Доска, карточка, настройки, mobile, скриншоты [closed 2026-11-02] — [план](plan/design.md) · [контракты](contracts/design.md) · [решения](plan/design/decisions.md) · [сводка](plan/design/summary.md) · полный журнал: `c55b909`
 - **features** — План модуля features: ярус A v1 — пользовательские поля, Таблица, Календарь, связи задач [closed 2026-11-02] — [план](plan/features.md) · [контракты](contracts/features.md) · [решения](plan/features/decisions.md) · [сводка](plan/features/summary.md) · полный журнал: `f1e8baf`
 - **ops** — План ops: prod-стек с Caddy и TLS, бэкапы с тестом восстановления, health и метрики, обновление, инструкция по развёртыванию [closed 2026-11-02] — [план](plan/ops.md) · [контракты](contracts/ops.md) · [решения](plan/ops/decisions.md) · [сводка](plan/ops/summary.md) · полный журнал: `7090e90`
@@ -55,6 +56,10 @@ generated: true
 - **aistat** — Статус ИИ отдельно от статуса задачи, «Отвечает ИИ» под комментарием, затраты ИИ по задаче и отчёт (PLNRAPP-399…403) [closed 2026-11-17] — [план](plan/aistat.md) · [контракты](contracts/aistat.md) · [решения](plan/aistat/decisions.md) · [сводка](plan/aistat/summary.md) · полный журнал: `archive/aistat`
 
 ## Прочие документы
+
+### Описания систем (guide)
+
+- [docs/guides/risk-radar.md](guides/risk-radar.md) — Risk radar (radar module) — signals of stuck and burning work, their rules and thresholds, «Not important», the daily digest, REST/MCP
 
 ### Планы (plan)
 

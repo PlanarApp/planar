@@ -242,6 +242,8 @@ export const AI_RUN_KINDS = [
   'retro',
   'doc_comment',
   'doc_mention',
+  // PLNRAPP-932: a text command turned into a plan (no task; tokens and cost count in the limits)
+  'command',
 ] as const;
 export type AiRunKind = (typeof AI_RUN_KINDS)[number];
 /** A chain of manual restarts (restartOf) is at most this long; more — 409. */
@@ -461,3 +463,4 @@ export const shared: SharedModuleManifest = {
 
 export * from './harness.js';
 export * from './diff.js';
+export * from './command.js';

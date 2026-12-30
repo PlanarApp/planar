@@ -46,6 +46,8 @@ export const users = pgTable(
     avatarFile: text(),
     /** IANA zone (PLNRAPP-160): not synced — only own profile (/api/auth/me); null — not set yet */
     timezone: text(),
+    /** PLNRAPP-933: do not show my presence (who has a task open): only own profile, like timezone */
+    hidePresence: boolean().notNull().default(false),
     deactivatedAt: ts(),
     /** AI bot (PLNRAPP-167): active, no sign-in; skipped by reminders, notifications, byHuman */
     bot: boolean().notNull().default(false),
@@ -422,10 +424,14 @@ export const activity = pgTable(
     kind: text().notNull(),
     changes: obj().notNull(),
     viaTokenId: uuid(),
+    // PLNRAPP-932: 'command' — made by a text command
+    via: text(),
     createdAt: createdAt(),
   },
   (t) => [
     index().on(t.taskId, t.createdAt),
+    // PLNRAPP-931: the time machine reads the activity after a moment across a project's tasks
+    index().on(t.createdAt),
     check(
       'activity_kind_check',
       inList(t.kind, [
@@ -506,6 +512,7 @@ export const notifications = pgTable(
         'due_changed',
         'due_soon',
         'due_now',
+        'risk_radar',
       ]),
     ),
   ],

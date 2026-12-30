@@ -5,6 +5,7 @@ import { db } from '../sync';
 import { archiveTask, canAdmin, deleteTask, setAssignees, updateTask } from '../tasks';
 import { useAuth } from '../auth/useAuth';
 import { quickCreate } from './hotkeys';
+import { openReplay } from '../history/away';
 import { setLocale } from '../i18n';
 import { useTheme } from '../ui';
 import { enabledForProject, useExtensions } from '../modules/registry';
@@ -18,7 +19,9 @@ export interface Cmd {
   shortcut?: string;
   /** confirmation text: the command runs after the second Enter */
   confirm?: string;
-  run: () => void | Promise<void>;
+  /** works on the palette's text (CommandDef.withQuery) */
+  withQuery?: boolean;
+  run: (query?: string) => void | Promise<void>;
 }
 type T = (key: string, named?: Record<string, unknown>) => string;
 const byRank = (a: { rank: string }, b: { rank: string }) =>
@@ -56,6 +59,8 @@ export async function buildCommands(o: {
     ...(useAuth().isAdmin.value
       ? [go(gNav, 'go:settings', t('sidebar.settings'), '/w/settings', 'g s')]
       : []),
+    // PLNRAPP-931: the replay of the others' changes since the last absence, by hand
+    { id: 'away', label: t('history.away.title'), group: gNav, run: () => openReplay() },
   ];
 
   const [spaces, projects] = await Promise.all([
@@ -193,7 +198,8 @@ export async function buildCommands(o: {
         group: c.group ? txt(c.group) : t('cmd.groupModules'),
         icon: c.icon,
         shortcut: c.shortcut,
-        run: () => c.run(ctx),
+        withQuery: c.withQuery,
+        run: (query?: string) => c.run({ ...ctx, query }),
       });
   return out;
 }

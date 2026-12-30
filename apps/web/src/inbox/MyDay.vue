@@ -8,6 +8,7 @@ import { Button } from '../ui';
 import { localToday } from '../views/filter';
 import TaskListView from '../views/list/TaskListView.vue';
 import { dayBlocks, MY_DAY_FILTER, planFor } from './myDay';
+import RadarPanel from './RadarPanel.vue';
 
 const DayPlan = defineAsyncComponent(() => import('./DayPlan.vue'));
 
@@ -50,6 +51,8 @@ watch(planning, (v) => localStorage.setItem(PLAN_KEY, v ? '1' : '0'));
         }}</Button
       >
     </div>
+    <!-- PLNRAPP-935: the risk radar above the day's list -->
+    <RadarPanel :project-ids="scope.projectIds" />
     <DayPlan v-if="planning" class="min-h-0 flex-1" :tasks="tasks ?? []" />
     <TaskListView
       v-else

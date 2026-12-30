@@ -167,6 +167,7 @@ describe('ServerTx: права', () => {
       kind: 'created',
       changes: {},
       viaTokenId: null,
+      via: null,
       createdAt: NOW,
     };
     await inTx(async (q) => {

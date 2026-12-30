@@ -251,6 +251,7 @@ export const entitySchemas = {
     ]),
     changes: z.record(z.string(), z.unknown()),
     viaTokenId: uuid.nullable(),
+    via: z.enum(['command']).nullable(),
     createdAt: ts,
   }),
   notifications: z.object({
@@ -275,6 +276,7 @@ export const entitySchemas = {
       'due_changed',
       'due_soon',
       'due_now',
+      'risk_radar',
     ]),
     taskId: uuid.nullable(),
     url: z.string().nullable(),

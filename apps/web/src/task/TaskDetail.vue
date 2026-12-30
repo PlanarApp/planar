@@ -23,6 +23,7 @@ import {
   Eye,
   EyeOff,
   Flag,
+  History,
   Link,
   Link2,
   ListChecks,
@@ -99,6 +100,11 @@ import { useFieldDefs } from '../fields';
 import { isEmptyValue } from './emptyFields';
 import Editor from './editor/Editor.vue';
 import Feed from './Feed.vue';
+import TaskHistory from '../history/TaskHistory.vue';
+import { pastAt } from '../history/past';
+import { usePresence } from '../presence/presence';
+import PresenceAvatars from '../presence/PresenceAvatars.vue';
+import PresenceTyping from '../presence/PresenceTyping.vue';
 import { ASIDE_DEFAULT, ASIDE_MIN, asideMax, asideWidth, setAsideWidth } from './asideWidth';
 import {
   useAttachments,
@@ -176,6 +182,9 @@ const statusColor = computed(
 const memberList = computed(() =>
   (members.value ?? []).map((m) => ({ id: m.id, name: m.name, avatarFile: m.avatarFile })),
 );
+
+// PLNRAPP-933: who else has the task open, and which field they edit
+const presence = usePresence('tasks', () => props.task.id);
 
 // --- header
 const title = ref(props.task.title);
@@ -439,6 +448,8 @@ const tabs = computed(() => {
       : []),
     { key: 'checklist', label: 'task.checklist', icon: ListChecks },
     ...part(docs + 1, linksAt),
+    // PLNRAPP-931: the task at a past moment, «Вернуть как было» (links stay right before Plugins)
+    { key: 'history', label: 'history.taskTab', icon: History },
     { key: 'links', label: 'links.title', icon: Link2 },
     // no plugins with a task panel — no Plugins tab
     ...ps
@@ -503,8 +514,13 @@ const tabCounts = computed<Record<string, number | string | undefined>>(() => ({
   ...activeByPanel(activity.value),
 }));
 // attachments are open by default (PLNRAPP-105); `?panel=ai:runs` — the link to the AI run from a list row (PLNRAPP-322)
+// opened from the project's time machine — its history at the same moment
 const tab = ref<string | null>(
-  typeof route?.query.panel === 'string' ? route.query.panel : 'attachments',
+  typeof route?.query.panel === 'string'
+    ? route.query.panel
+    : pastAt.value
+      ? 'history'
+      : 'attachments',
 );
 const active = computed(() => panels.value.find((p) => p.key === tab.value) ?? null);
 const lt = (x: string | { ru: string; en: string }) =>
@@ -639,6 +655,7 @@ const panelComponent = computed(() => {
           @click="copyLink"
         />
       </nav>
+      <PresenceAvatars :presence="presence" />
       <!-- закрепить: боковая панель отодвигает экран, иначе — поверх (PLNRAPP-65) -->
       <IconButton
         v-if="sideSheet && !isMobile"
@@ -721,12 +738,22 @@ const panelComponent = computed(() => {
             class="block w-full min-w-0 resize-none overflow-hidden rounded-md bg-transparent px-2 py-1.5 -mx-2 text-2xl font-semibold leading-snug outline-none hover:bg-bg-muted focus-visible:ring-2 ring-focus"
             @keydown.enter.prevent="commitTitle"
             @keydown.esc.stop.prevent="cancelTitle"
-            @blur="commitTitle"
+            @input="presence.typing('title')"
+            @blur="(commitTitle(), presence.idle())"
           />
+          <PresenceTyping :presence="presence" field="title" />
         </header>
 
-        <section :aria-label="t('task.description')" class="text-base">
-          <h3 class="mb-1 text-sm font-medium text-fg-muted">{{ t('task.description') }}</h3>
+        <section
+          :aria-label="t('task.description')"
+          class="text-base"
+          @input="presence.typing('description')"
+          @focusout="presence.idle()"
+        >
+          <div class="mb-1 flex items-baseline gap-2">
+            <h3 class="text-sm font-medium text-fg-muted">{{ t('task.description') }}</h3>
+            <PresenceTyping :presence="presence" field="description" />
+          </div>
           <Editor
             :members="memberList"
             :label="t('task.description')"
@@ -990,6 +1017,9 @@ const panelComponent = computed(() => {
               data-testid="links-block"
               class="min-w-0 [&_.flex-wrap>div:last-child]:min-w-40 [&_.flex-wrap>div:last-child]:flex-1"
             />
+          </div>
+          <div v-else-if="tab === 'history'" class="mt-2" data-tab="history">
+            <TaskHistory :key="task.id" :task="task" />
           </div>
           <div
             v-else-if="panelComponent"

@@ -1,6 +1,12 @@
 import { Module } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
-import type { AfterMutationCtx, JobDef, ModuleHookApi, MutationWrite } from '@planar/server-kit';
+import type {
+  AfterMutationCtx,
+  JobApi,
+  JobDef,
+  ModuleHookApi,
+  MutationWrite,
+} from '@planar/server-kit';
 import type { BackendModuleManifest } from '@planar/shared';
 import { uuidv7 } from '@planar/shared';
 import { AI_BOT_LOGIN, AI_BOT_NAME, shared } from '../shared/index.js';
@@ -10,6 +16,7 @@ import { tasksEngine } from './engines.js';
 import { EngineController } from './monitor.controller.js';
 import { AgentController } from './agent.controller.js';
 import { AiController } from './controller.js';
+import { CommandController } from './command.controller.js';
 import { HarnessController } from './harness.controller.js';
 import { PacksController } from './packs.controller.js';
 import { EMAIL_QUEUE, handleEmail, isYes, replied, textOf, type EmailData } from './email.js';
@@ -24,6 +31,7 @@ import {
   retroTick,
   type RetroData,
 } from './retro.js';
+import { RADAR_TONE_QUEUE, radarTone } from './radar-tone.js';
 
 @Module({
   controllers: [
@@ -32,6 +40,7 @@ import {
     PacksController,
     AgentController,
     EngineController,
+    CommandController,
   ],
 })
 class AiModule {}
@@ -39,6 +48,18 @@ class AiModule {}
 export { pickModel, resolveConnection, secretOf } from './connections.js';
 export { generateStructured, checkConnection, costOf, type LlmConnection } from './llm.js';
 export { MAX_RESTARTS } from '../shared/index.js';
+export {
+  commandContext,
+  commandIntent,
+  commandPrompt,
+  llmInterpret,
+  planCommand,
+  resolveIntent,
+  type CommandInput,
+  type CommandIntent,
+  type Interpret,
+} from './command.js';
+export { resolveDate } from './command-dates.js';
 export { EngineAborted, sweep, tracked } from './monitor.js';
 export { parseInstructionPage } from './harness.js';
 export { aiPackTools } from './pack-tools.js';
@@ -371,6 +392,12 @@ export const api: BackendModuleManifest = {
     { queue: RECONCILE_QUEUE, cron: '*/5 * * * *', retryLimit: 0, handler: tasksEngine },
     { queue: RETRO_QUEUE, retryLimit: 0, handler: handleRetro } satisfies JobDef<RetroData>,
     { queue: RETRO_TICK_QUEUE, cron: '17 * * * *', retryLimit: 0, handler: retroTick },
+    {
+      queue: RADAR_TONE_QUEUE,
+      cron: '41 * * * *',
+      retryLimit: 0,
+      handler: async (_: unknown, a: JobApi) => void (await radarTone(a)),
+    },
     {
       queue: EMAIL_QUEUE,
       retryLimit: 0,

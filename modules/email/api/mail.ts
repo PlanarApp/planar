@@ -97,11 +97,12 @@ export const safeErr = (e: unknown, cfg?: SmtpCfg | null) => {
   return s;
 };
 
-const KINDS = ['assigned', 'mentioned', 'chat_mention'];
+const KINDS = ['assigned', 'mentioned', 'chat_mention', 'risk_radar'];
 const SUBJECT: Record<string, string> = {
   assigned: 'Вас назначили исполнителем',
   mentioned: 'Вас упомянули',
   chat_mention: 'Вас упомянули в чате',
+  risk_radar: 'Радар рисков',
 };
 type Row = Record<string, unknown>;
 const rowsOf = async (db: Pick<Db, 'execute'>, q: ReturnType<typeof sql>) =>

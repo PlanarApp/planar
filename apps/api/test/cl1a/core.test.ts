@@ -331,6 +331,48 @@ describe('cl1a: WS typing', () => {
   });
 });
 
+describe('PLNRAPP-933: WS presence', () => {
+  function connect(cookie: string) {
+    const ws = new WebSocket(`${wsUrl}?presence`, { headers: { cookie, origin: ORIGIN } });
+    sockets.push(ws);
+    const msgs: Record<string, unknown>[] = [];
+    ws.on('message', (d) => msgs.push(JSON.parse(d.toString())));
+    return new Promise<{ ws: WebSocket; msgs: typeof msgs }>((res, rej) => {
+      ws.on('open', () => res({ ws, msgs }));
+      ws.on('error', rej);
+    });
+  }
+  const join = (m: { ws: WebSocket }, id: string, field: string | null = null) =>
+    m.ws.send(
+      JSON.stringify({ t: 'presence', rooms: [{ entity: 'cltItems', id, field }], hidden: false }),
+    );
+  const roster = (m: { msgs: Record<string, unknown>[] }) =>
+    m.msgs.filter((x) => x.t === 'presence').at(-1)?.users;
+
+  it('состав комнаты — участникам; чужой не входит; закрытие вкладки — выход; poke не приходит', async () => {
+    const bx = await mkBox([a, b]);
+    const x = item(bx.id);
+    await a.ok('clt.put', { entity: 'cltItems', row: x });
+    const [ca, cb, cc] = await Promise.all(
+      (['a', 'b', 'c'] as const).map((k) => connect(cookies[k]!)),
+    );
+    join(ca!, x.id);
+    join(cb!, x.id, 'description');
+    join(cc!, x.id);
+    await vi.waitFor(() =>
+      expect(roster(ca!)).toEqual([
+        { userId: a.userId, field: null },
+        { userId: b.userId, field: 'description' },
+      ]),
+    );
+    expect(cc!.msgs).toEqual([]);
+    await a.ok('clt.put', { entity: 'cltItems', row: { ...x, text: 'poke' } });
+    cb!.ws.close();
+    await vi.waitFor(() => expect(roster(ca!)).toEqual([{ userId: a.userId, field: null }]));
+    expect(ca!.msgs.filter((m) => m.t !== 'presence')).toEqual([]);
+  });
+});
+
 describe('cl1a: уведомления без задачи', () => {
   async function notif(kind: 'chat_dm' | 'chat_mention', url: string | null) {
     const row = {

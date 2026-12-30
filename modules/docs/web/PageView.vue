@@ -29,6 +29,9 @@ import {
   Menu,
   moveMenu,
   useMoveSpaces,
+  usePresence,
+  PresenceAvatars,
+  PresenceTyping,
   type MenuItem,
 } from '@planar/web/modules';
 import DocComments from './DocComments.vue';
@@ -45,6 +48,8 @@ const tx = useTexts();
 const router = useRouter();
 const route = useRoute();
 const page = useQuery(() => db.table<PageFull>('docsPages').get(props.pageId));
+// PLNRAPP-933: who else has the doc open (cursors in the text — collab awareness of DocEditor)
+const presence = usePresence('docsPages', () => props.pageId);
 const users = useQuery(() => db.table<Row<'users'>>('users').toArray());
 const members = computed(() =>
   (users.value ?? []).map((u) => ({ id: u.id, name: u.name, avatarFile: u.avatarFile })),
@@ -256,11 +261,14 @@ async function archive() {
             :placeholder="tx('untitled')"
             data-testid="doc-title"
             class="h-11 w-full rounded-md bg-transparent px-2 font-[inherit] outline-none hover:bg-bg-muted focus-visible:ring-2 ring-focus md:h-12"
-            @input="onTitle"
+            @input="onTitle(), presence.typing('title')"
+            @blur="presence.idle()"
           />
         </h1>
+        <PresenceAvatars :presence="presence" />
         <Menu :items="actions" :label="tx('actions')" align="end" />
       </div>
+      <PresenceTyping :presence="presence" field="title" class="-mt-2 px-2" />
       <component
         :is="p.view"
         v-for="p in panels"
