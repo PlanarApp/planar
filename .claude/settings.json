@@ -12,7 +12,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".dpcli/dpcli update --auto"
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.dpcli/dpcli\"; [ -f \"$f\" ] || exit 0; exec \"$f\" update --auto"
           }
         ]
       }
@@ -24,6 +24,16 @@
           {
             "type": "command",
             "command": "f=\"$CLAUDE_PROJECT_DIR/.dpcli/hooks/context_guard.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\""
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.dpcli/hooks/stop_guard.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\""
           }
         ]
       }

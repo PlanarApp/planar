@@ -1,15 +1,21 @@
 {
   "files": {
-    ".claude/agents/dp-coordinator.md": "0efacfd32915aa54eae424e0ae160607d81a217807a922b971ac8018bd1141ac",
-    ".claude/agents/dp-engineer.md": "1d58cf024ca9fe74ce13032dc8be6b7d16fb76517435c8ddc6bd6f7b040bd781",
-    ".claude/agents/dp-mechanic.md": "1a32a014a63240827438a63a4cccbbf799608050985236c418f5f4d8cb66d0f0",
-    ".claude/agents/dp-researcher.md": "5cb03355433e7398146a9fc872a57bb4a81a501be02731c136afa94cf0d636e2",
-    ".claude/agents/dp-reviewer.md": "825ec5a02bf1c08b2bc8e1ae5b1a61aecbc4c8aef415986e5388ac78c78ac16b",
+    ".claude/agents/dp-coordinator.md": "83d74faaa5371dcbe4188b2683b4e27af573d25ab53303ff138ce554b9d3afc5",
+    ".claude/agents/dp-engineer.md": "ca0f7a45d67c0592edf6aca31be47f76f45a0f8480167ab4e788689e502009e1",
+    ".claude/agents/dp-mechanic.md": "49ab3bfcd10209277226ee8696abd920ffa71b81d858e18cf03a1fe76dbbab28",
+    ".claude/agents/dp-researcher.md": "3812503d546fc07e24169873b49d60ebdcc0e60799f05533344fe6a03d7d51c6",
+    ".claude/agents/dp-reviewer.md": "e9b9e8a913845044d13e50e0213caa185bf4f12c8263fa15093510589acc0c51",
     ".claude/agents/dp-status.md": "fa6a14362e7eb97883e909a67035557fa74cb666f3f4c45e89e98ed853b4e746",
-    ".claude/agents/dp-writer.md": "a82b30efd8d2bed2f990c104773993abee3503f58666e0a30c11a4eb6365516e",
-    ".claude/dpcli-workflow.md": "bec0533c1546019ab0ad389d8f1bcff06ae52a5608ef9951e16e1ad4d3564e01",
-    ".claude/skills/harness-retro/SKILL.md": "cf6eff1e865933e147b40a323acba9f55ae0a1d4cb464e3056fcce109b795d96",
-    ".claude/skills/harness-retro/cost.py": "e30e0d39b47cd144d67a41fb6e18774901c383a37b50a789030cee6cf8d8094a",
-    ".claude/skills/start-to-do/SKILL.md": "f8d98a49be47ae4b33c3a4c078e502c889d0a5999fe60ab64bb569f80af27314"
+    ".claude/agents/dp-writer.md": "abbd10690711c9caa09a24a59b66d11fd5d4930441fca3aee6b2152344c5a4e8",
+    ".claude/dpcli-workflow.md": "df34821872fad9353f1691c377106bd647078ca1b721edf17fa59e0ec93eb7da",
+    ".claude/skills/dp-deliver/SKILL.md": "919f6d8985d1c341c0ff117b52acc2eb30e4dfa24828a52e4df8b7de735ddbd8",
+    ".claude/skills/dp-digest/SKILL.md": "b8c1857798fbe4ca4b7c8d1273cb25b390ecfe92e9b711012e9a2aace094c5f8",
+    ".claude/skills/dp-help/SKILL.md": "d311b6bf5794b88071e450ec7fa7363fdcb8ecb425b04e145fd30405ad458917",
+    ".claude/skills/dp-questions/SKILL.md": "486005ea89d332ac4cc4030709f14d4e0313bb6b38841f53e52452f6f33a37e2",
+    ".claude/skills/dp-retro/SKILL.md": "51c11998be3f67fd319763eb4d2452e80f5e1ca8f5c83264037539d956a41c27",
+    ".claude/skills/dp-retro/cost.py": "b3a3e1265a14f1c5558095f11949943f23c974659a1bf6990792f3d1c6e46dad",
+    ".claude/skills/dp-start-task/SKILL.md": "6acefc2e316e01417a0121b67ec927362cb9704f93a8b53937db89f623815556",
+    ".claude/skills/dp-status/SKILL.md": "9a3e469d9bd86094e0a842dbc5ce01fb0a7f543ec7bfb2eeb39bda558fa8e5da",
+    ".claude/skills/dp-update/SKILL.md": "38cca4021b94132f9e7c90f61f1cc5a3972f8f658804a64ebcc8ae65cd818e08"
   }
 }

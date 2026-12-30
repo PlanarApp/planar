@@ -1,22 +1,22 @@
 # Working with agents — planar
 
-Journal, cards, branches, docs — only via `.dpcli/dpcli` (help: `.dpcli/dpcli <command> -h`, `.dpcli/README.md`). Agents exchange IDs and commands, never retell the journal.
+Journal, cards, branches, docs — only via `.dpcli/dpcli` (help: `.dpcli/dpcli <command> -h`, `.dpcli/README.md`). Exchange IDs and commands, don't retell the journal.
 
 **Language.** Everything written for people — replies to the user, reports, journal entries, plans, docs — in Russian. Commit messages in Russian.
 
 ## Roles
 - **User** — decisions, forks, acceptance of the result.
-- **Main session** — plans, questions to the user as one list; a module: `.dpcli/dpcli module new <m> --area <subproject>` + one `dp-coordinator` (area — from the `areas` config key; if the developer did not name it, ask, don't guess); a module of 2–3 tasks — no coordinator, the main session briefs executors itself. User decisions — `.dpcli/dpcli decide <m> "…" --by user --why "…" --plan`, gate answers — `.dpcli/dpcli answer <Qn> "…"`, plan edits — `.dpcli/dpcli plan edit … --commit`. Branches: `.dpcli/dpcli sync <m>` (fresh module base into the module branch), delivery — `.dpcli/dpcli deliver <m>` (only after the user approves), other branches — `.dpcli/dpcli merge <branch> --into <target>`, `.dpcli/dpcli gc`. Push and releases — only on the user's command.
+- **Main session** — plans, questions to the user as one list; a module: `.dpcli/dpcli module new <m> --area <subproject>` + one `dp-coordinator` (area — from the `areas` config key; not named — ask, don't guess); a module of ≤ 5 tasks — no coordinator, the main session briefs executors itself. User decisions — `.dpcli/dpcli decide <m> "…" --by user --why "…" --plan`, gate answers — `.dpcli/dpcli answer <Qn> "…"`, plan edits — `.dpcli/dpcli plan edit … --commit`. Branches: `.dpcli/dpcli sync <m>` (fresh module base into the module branch), delivery — `.dpcli/dpcli deliver <m>` (only after the user approves), other branches — `.dpcli/dpcli merge <branch> --into <target>`, `.dpcli/dpcli gc`. Push and releases — only on the user's command.
 - **Module coordinator** (`dp-coordinator`) — contracts, task cards, launching executors, acceptance, gates. Does not write or review code.
 - **Executor** (`dpcli_role: executor`) — one task in its own copy and branch, within the card's bounds.
-- **Reviewer** (`dp-reviewer`) — fresh, empty context, one task; only reads and re-runs checks.
+- **Reviewer** (`dp-reviewer`) — fresh context, one task; only reads and re-runs checks.
 
 ## Lifecycle
 1. Plan `docs/plan/<m>.md`: goal, user decisions, tasks with scope and acceptance, waves, stop conditions.
-2. Branch `feature/<module>` **from the module base** — the feature branch the main session is on (`module new` takes the current branch; another — `--from`); copy, coordinator; contracts before the first executor.
-3. Waves: ≤ 4 executors at once; task → card → copy and branch `<m>/<ID>` from `feature/<module>` → acceptance (see "Acceptance").
+2. Branch `feature/<module>` **from the module base** — the feature branch the main session is on (`module new` takes the current branch; another — `--from`); copy, coordinator; contracts before the tasks that share an interface.
+3. ≤ 4 executors at once; a task starts once its dependencies are merged (a wave is an order, not a stop) and no running `scope` overlaps; task → card → copy and branch `<m>/<ID>` from `feature/<module>` → acceptance (see "Acceptance").
 4. Gate (stop condition or a fork outside the plan): `.dpcli/dpcli decide <m> "question" --ask` → main session asks the user → `answer`.
-5. User check → on approval `.dpcli/dpcli deliver <m>`: one squash commit into the module base (`--into` — another branch); of the journal only `decisions.md` and `summary.md` go there; the full journal stays in `feature/<module>`. Don't develop the module branch after delivery. Feature branch into `main` — only by the user's decision (usually an MR merged by a human); `deliver`/`merge` into `main` — only with explicit `--into`.
+5. User check → on approval `.dpcli/dpcli deliver <m>`: one squash commit into the module base (`--into` — another branch); of the journal only `decisions.md` and `summary.md` go there; the full journal stays in `feature/<module>`. Don't develop the module branch after delivery. Feature branch into `main` — only by the user's decision; `deliver`/`merge` into `main` — only with explicit `--into`.
 
 ## Message protocol
 Only these formats:
@@ -28,20 +28,18 @@ Only these formats:
 | coordinator → reviewer | output of `.dpcli/dpcli task brief <ID> --review` as is |
 | executor → coordinator | one line: `<ID> reported` \| `<ID> blocked: <reason ≤15 words>` \| `<ID> contract: <what to change>` |
 | reviewer → coordinator | `<ID> review accept` \| `<ID> review rework <n issues>` |
-| coordinator → main | `<m>: <n> accepted, <n> in progress; gate Q<n>`, `<m>: wave <n> done` (main starts a fresh coordinator for the next wave) or `<m> done` |
-| main → user | free form, from `.dpcli/dpcli status` / `.dpcli/dpcli digest` |
-
-- Add nothing to `brief`: specifics go into the card (`.dpcli/dpcli task note <ID> "…"`). Missing information — ask in one line.
+| coordinator → main | after every step (launch, acceptance, rework, merge, gate) one message: the last line of `event`/`accept`/`decide --ask` as is, + `; plan: <n> more` if plan tasks have no cards yet; `<m>: wave <n> done` (long context: main starts a fresh coordinator) or `<m> done` |
+| main → user | progress — that line, nothing more; else free form, from `.dpcli/dpcli status` / `.dpcli/dpcli digest` |
 
 ## Task card — boundaries
-The coordinator writes it so the executor has nothing to search for:
+The coordinator writes it so the executor searches for nothing:
 - `goal` — 1–2 sentences, what must come out;
 - `scope` — files/dirs that change; `dont_touch` — where there is temptation or risk; paths or globs only, exceptions as `!path`;
 - `accept` checks: `--test <filter>` or `--check <name> "<cmd>" "<expect>"` — executable, with thresholds;
 - interface contracts with versions (`--contract <name>@<version>`);
-- how to do it when not obvious — `task note` (files, functions, format, GPU/CPU lock, where data is).
+- how to do it when not obvious — `.dpcli/dpcli task note <ID> "…"` (files, functions, format, where data is).
 
-`task brief` refuses an incomplete card; `accept` checks that changed files are within `scope`.
+`accept` fails on `dont_touch`, warns on files outside `scope`; a passing `accept --dry` on the same code is reused, after the merge too (`--fresh` re-runs).
 
 ## Contracts
 `docs/contracts/<m>.md` — per interface: owner and consumers, the exact interface (signatures, fields, units, axes, types, behaviour on missing data, invariants), version.
@@ -54,57 +52,49 @@ The coordinator does not read the task's code, diffs or logs. Allowed: `status`,
 1. `.dpcli/dpcli accept <ID>`. FAIL → rework (same executor with the result, or a new one with a refined card).
 2. PASS, `dpcli_review: false` → `accepted`.
 3. PASS, `dpcli_review: true` → `checked`, then by risk:
-   - by default — by the report (`report --show`: checks, `uncertain`) → `.dpcli/dpcli event <ID> accepted --note "by report"`;
-   - a fresh `dp-reviewer` — complex domain logic, numerical schemes, parallel/GPU computing, a contract interface, second rework, serious `uncertain`.
-4. Reviewer verdict: accept → `event accepted --note "by review"`; rework → to the executor: `.dpcli/dpcli review <ID> --show`, then `accept` again and a fresh reviewer. Disputed points — a question to the reviewer/executor.
-5. Merge the task branch into `feature/<module>`, `.dpcli/dpcli accept <ID> --here --commit <h>`, `.dpcli/dpcli event <ID> merged`, remove the copy.
+   - by default — by the report (`report --show`: checks, `uncertain`) → `.dpcli/dpcli land <ID> --by-report`;
+   - a fresh `dp-reviewer` — complex domain logic, numerical schemes, parallel/GPU computing, a contract interface, second rework, `changed-tests`, serious `uncertain`.
+4. Reviewer verdict: accept → `land`, each major remark → a fix or a new task, `.dpcli/dpcli review <ID> --resolve <n> "<ID | commit | why not>"` (`deliver` refuses while one is open); rework → to the executor: `.dpcli/dpcli review <ID> --show`, then `accept` again and a fresh reviewer. Disputed points — a question to the reviewer/executor.
+5. `.dpcli/dpcli land <ID>`: merges into `feature/<module>`, runs the checks there, records `merged`; stops at the first failure, run again to go on. Then remove the copy.
 
 ## General rules
 - Refer to decisions by `Q<n>` or date `YYYY-MM-DD`, not by time: after delivery the timestamped journal is not in the branch.
 - Deterministic work — `.dpcli/dpcli` commands (`search`, `plan`, `docs`, `log`, `status`, `task`, `sync/merge`); no own grep/scripts over the journal, plans, docs. A command is missing — work around once and log feedback.
-- Correctness over "looks nice": parameters justified (domain, measurements, sources), numbers from measurements, results from reports; assumptions and limits go into the report.
-- Tools: files — Read (offset/limit), Edit, Write; not `sed -n`/`sed -i`/`cat >`/`python3 -` replacements. Bash runs programs: search — `rg`, files — `fd`, JSON — `jq`, structural search/rewrite of code — `ast-grep`; Python beyond one line — a script file (`uv run` / `python3 file.py`).
-- Tests — non-interactive. GPU — `.dpcli/dpcli lock gpu <name> -- <cmd>`, heavy CPU — `.dpcli/dpcli lock cpu …`.
+- Correct and finished — the whole feature, UI consistent with the product; parameters justified, numbers from measurements; assumptions and limits go into the report.
+- Tools: independent calls — in one turn; files — Read (offset/limit), Edit, Write; not `sed -n`/`sed -i`/`cat >`/`python3 -` replacements. Bash runs programs: search — `rg`, files — `fd`, JSON — `jq`, code structure — `ast-grep`; a long code file — `ast-grep outline --view expanded <file>`, then Read the part; Python beyond one line — a script file (`uv run` / `python3 file.py`).
+- Tests — non-interactive, run in parallel. A lock only for a GPU or heavy CPU job the project has (`.dpcli/dpcli lock gpu|cpu <name> -- <cmd>`), never around a test suite or card check.
 - Long runs (> 1–2 min) — `run_in_background` or `.dpcli/dpcli job start <name> <timeout> <cmd>` → `.dpcli/dpcli job wait <name>`. No `pgrep -f`/`pkill -f`; other processes — only by PID after `readlink /proc/PID/cwd`.
-- Don't open images unless appearance is the task; verify with numbers. Artifacts — in `artifacts_dir`, a subfolder per task.
+- UI work — check a screenshot of the result; otherwise verify with numbers. Artifacts — in `artifacts_dir`, a subfolder per task.
 - Commits — only your own files: `git add <paths> && git commit -m "…" -- <paths>`, with a `Claude-Session` line; no push. Never `git stash`: the stash is shared by all worktrees.
 - Don't change `.claude/` or CLAUDE.md unless that is the task.
 
 ## Journal
 - `docs/plan/<m>/` — cards, reports, `events.jsonl`, `decisions.jsonl`; append-only, only via commands. `deliver` folds it into `decisions.md` and `summary.md`. Full view for the coordinator — `.dpcli/dpcli render <m>`.
-- Task ID `<CODE>-<n>[letter]`; `task new <m>` without ID takes the next.
-- Executor: `.dpcli/dpcli task show <ID>` → work → `.dpcli/dpcli accept <ID> --dry` → `.dpcli/dpcli report <ID>` (per-task file; schema `report --template`; `uncertain` — doubts and what was checked; `dp_feedback`). `report` is the only write into the module copy.
+- Executor: the steps of `task brief`; `.dpcli/dpcli report <ID>` (per-task file; schema `report --template`; `uncertain` — doubts and what was checked; `dp_feedback`). `report` is the only write into the module copy.
 - Coordinator: `.dpcli/dpcli inbox <m>` at the start of every step; journal commit — `git add docs/plan/<m> && git commit -m "…" -- docs/plan/<m>`.
 
 ## Documentation
 - Entry — `docs/INDEX.md`. Find — `.dpcli/dpcli docs find <words>`, `.dpcli/dpcli docs findings <words>`, module journals — `.dpcli/dpcli search <text>` (`--sem` — by meaning, if enabled).
-- Read by section, not whole (plans — `.dpcli/dpcli plan <m> <section>`, `--contracts <name>`): `.dpcli/dpcli docs section <path>` — table of contents, `.dpcli/dpcli docs section <path> <number|heading start>` — a section.
+- Read by section (plans — `.dpcli/dpcli plan <m> <section>`, `--contracts <name>`): `.dpcli/dpcli docs section <path>` — contents, `… <path> <number|heading start>` — a section.
 - Every md has frontmatter (`type`, `status`, `module`, `updated`, `summary`, `related`); new — `.dpcli/dpcli docs init`; `summary` — the conclusion/purpose in one line ≤ 140 chars (not TODO).
-- Document size ≤ `docs.max_kb`: larger — split into section files or move data out; before commit — `.dpcli/dpcli docs check`, registries — `.dpcli/dpcli docs index`.
+- Size ≤ `docs.max_kb`: larger — split or move data out; before commit — `.dpcli/dpcli docs check`, registries — `.dpcli/dpcli docs index`.
 - Finished work — one line in `registry/findings.md` (module section): the conclusion with numbers and a `path#section` link.
-
-## Agents and models
-Models are in the agents' frontmatter: sonnet; `dp-mechanic` (pattern replacements, runs, conflict-free merges) and `dp-status` — haiku. Hardest reviews — `dp-reviewer` with `model: opus`.
-
-Opus only if the design cannot be moved into the plan or a contract; on failure refine the card first.
 
 ## Agent setup
 - dpcli agents — `.dpcli/agents/*.md` (Claude Code format + `dpcli_role: coordinator|executor|reviewer|status`, `dpcli_review: true|false`); `.dpcli/dpcli init` puts them into `.claude/agents/`.
 - Project changes live in the project layer `.dpcli-local/` (see its README), never in `.dpcli/` — the distribution is replaced on update: `agents/<name>.append.md` adds to a dpcli agent, `agents/<name>.md` is an own agent, `skills/<name>/`, `workflow.md` (project rules), `claude-md.md`. Then `.dpcli/dpcli init`.
-- Attach your own agent to a role — `roles` in `dpcli.yml` (`name: {role: executor, review: true}`) or `dpcli_role` in its frontmatter; then it is valid in `task new --type`.
+- Own agent's role — `roles` in `dpcli.yml` (`name: {role: executor, review: true}`) or `dpcli_role` in frontmatter; then valid in `task new --type`.
 
 ## Monitoring
 - The main session does not poll: it wakes on a coordinator message or the user's request — then `.dpcli/dpcli status --since <period>` (stalls — `dp-status`), daily — `.dpcli/dpcli digest --since today`. "⚠quiet" > 30–40 min — find out why, report.
-- Executor notices (`<ID> reported`) land in the main session: pass them to the running coordinator with `SendMessage`, do not start a new one.
+- Executor notices (`<ID> reported`) reaching the main session go to the running coordinator via `SendMessage`, not a new one.
 
 ## Sessions and context
-- One session — one phase or module. After a merge, module acceptance or a change of topic — `/clear` or a new session; state comes from the journal (`.dpcli/dpcli status`, `inbox`).
-- With a long context the main session does not touch code: executor or fresh session.
+- One session — one phase or module. After a merge, module acceptance or topic change — `/clear` or a new session; state is in the journal (`.dpcli/dpcli status`, `inbox`). With a long context the main session does not touch code: executor or fresh session.
 
 ## Self-improvement
-The process (agents, templates, rules, permissions, dpcli) improves as you work.
 - **Collect — everyone, one line.** Friction = an extra rework round, waiting for a permission, working around a dpcli command, a rule that hinders or contradicts, wasted tokens/time, a repeated mistake. Executor — the report's `dp_feedback`; reviewer — the review's `harness`; coordinator and main session — `.dpcli/dpcli event <m> note --note "harness: <what hurt> → <what to change>"`.
-- **Review — main session, skill `harness-retro`:** on `<m> done`, per phase or on request: `.dpcli/dpcli feedback` (clusters, triage project|dpcli), `.dpcli/dpcli stats`, ≤ 3 changes applied, then told to the user.
+- **Review — main session, skill `dp-retro`:** on `<m> done`, per phase or on request: `.dpcli/dpcli feedback` (clusters, triage project|dpcli), `.dpcli/dpcli stats`, ≤ 3 changes applied, then told to the user.
 - **Where fixes go.** Project-specific — `.dpcli-local/` (survives updates). dpcli itself — edits in `.dpcli` leave only via `.dpcli/dpcli contribute F-n` (branch, commit, a PR to the dpcli hub or a +1 on a similar one; no fix = refusal, `--issue` reports on purpose).
 - The user's remarks about the work — into memory (feedback) at once.
 
