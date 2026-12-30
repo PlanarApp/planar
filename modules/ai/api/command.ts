@@ -9,7 +9,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import { generateKeyBetween } from 'fractional-indexing';
 import { z } from 'zod';
 import { HttpError, type Db } from '@planar/server-kit';
-import { uuidv7 } from '@planar/shared';
+import { textToDoc, uuidv7 } from '@planar/shared';
 import {
   COMMAND_AUTO,
   COMMAND_MANY,
@@ -85,6 +85,8 @@ export const commandIntent = z.object({
     .array(
       z.object({
         title: z.string().min(1).max(500),
+        /** PLNRAPP-934: the details of a captured note — plain text, links kept */
+        description: z.string().max(10_000).nullish(),
         parent: z.enum(['target', 'none']).nullish(),
         project: z.string().nullish(),
         status: z.string().nullish(),
@@ -111,6 +113,8 @@ export interface CommandInput {
   selectedTaskIds?: string[];
   /** the client's local day, `YYYY-MM-DD`; default — the server's UTC day */
   today?: string;
+  /** PLNRAPP-934: `capture` — a note from the phone, only new tasks in `projectId` */
+  mode?: 'command' | 'capture';
 }
 
 interface Project {
@@ -251,7 +255,18 @@ const WEEKDAY_NAMES = [
 ];
 
 /** The model's input: the rules and the screen — «я», the project, its statuses, labels and people, the selection. */
-export function commandPrompt(ctx: CommandContext, text: string) {
+const CAPTURE_RULES = `
+This is not a command but a note captured from the phone («Поделиться»): a shared text or link, a voice note transcript, a caption of a screenshot.
+- Turn it into new tasks ("create"), one per separate thing to do; usually one. Never "set", "remove" or "targets".
+- "title" — short, in the language of the note; "description" — the details of the note in its own words, every link kept as is.
+- Due dates and assignees only when the note names them; the user himself — "me".
+- "unclear" only when the note is empty or meaningless.`;
+
+export function commandPrompt(
+  ctx: CommandContext,
+  text: string,
+  mode: CommandInput['mode'] = 'command',
+) {
   const system = `You turn a user's command for the task tracker Planar into an intent (JSON by the schema).
 Rules:
 - Never invent ids. Use names exactly as listed below (statuses, labels, people, projects); people — by name or login; the user himself — "me".
@@ -262,7 +277,7 @@ Rules:
 - New tasks: "create" items with the fields the command names.
 - Archive / delete — "remove"; never remove unless the command asks for it.
 - The command is not about tasks, is ambiguous, or the target is unclear: "unclear" true and a short "question" in the language of the command.
-- "summary" — one short sentence of what will be done, in the language of the command.`;
+- "summary" — one short sentence of what will be done, in the language of the command.${mode === 'capture' ? CAPTURE_RULES : ''}`;
   const lines: string[] = [
     `Today: ${ctx.today} (${WEEKDAY_NAMES[(new Date(ctx.today).getUTCDay() + 6) % 7]})`,
     `Me: ${ctx.me.name} (login ${ctx.me.login})`,
@@ -295,7 +310,7 @@ Rules:
         .join('; ')}`,
     );
   else lines.push('Selected tasks: none');
-  lines.push('', `Command: ${text}`);
+  lines.push('', `${mode === 'capture' ? 'Note' : 'Command'}: ${text}`);
   return { system, prompt: lines.join('\n') };
 }
 
@@ -692,6 +707,11 @@ export async function resolveIntent(
         changes.push({ field: 'parent', from: null, to: parent.title });
       }
       changes.push({ field: 'status', from: null, to: status.name });
+      const desc = c.description?.trim();
+      if (desc) {
+        args.description = textToDoc(desc, []);
+        changes.push({ field: 'description', from: null, to: desc });
+      }
       if (c.priority != null) {
         args.priority = c.priority;
         changes.push({ field: 'priority', from: null, to: String(c.priority) });
@@ -769,6 +789,17 @@ export const llmInterpret =
     return { intent: r.object, usage: r.usage };
   };
 
+/**
+ * PLNRAPP-934: a captured note may only create tasks — whatever the model returned, the plan changes nothing that
+ * exists: no targets, changes, removal, subtasks of a target; the project is the one picked on the capture screen.
+ */
+export const captureOnly = (i: CommandIntent): CommandIntent => ({
+  summary: i.summary,
+  unclear: i.unclear,
+  question: i.question,
+  create: (i.create ?? []).map((c) => ({ ...c, parent: 'none', project: null })),
+});
+
 /** The service: text → plan. Throws HttpError (no access, too many tasks). */
 export async function planCommand(
   q: Q,
@@ -776,6 +807,10 @@ export async function planCommand(
   interpret: Interpret,
 ): Promise<{ plan: CommandPlan; intent: CommandIntent; usage: LlmUsage }> {
   const ctx = await commandContext(q, input);
-  const { intent, usage } = await interpret(commandPrompt(ctx, input.text));
-  return { plan: await resolveIntent(q, ctx, intent), intent, usage };
+  const { intent, usage } = await interpret(commandPrompt(ctx, input.text, input.mode));
+  return {
+    plan: await resolveIntent(q, ctx, input.mode === 'capture' ? captureOnly(intent) : intent),
+    intent,
+    usage,
+  };
 }

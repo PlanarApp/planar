@@ -27,8 +27,8 @@ import { useAuth } from '../auth/useAuth';
 import { createSpace, reorder, useSidebarActions } from './sidebarActions';
 import { mutate } from '../sync';
 import { quickCreate } from '../command/hotkeys';
-import { useRoute } from 'vue-router';
-import { CheckSquare, FolderPlus, LayoutGrid } from '@lucide/vue';
+import { useRoute, useRouter } from 'vue-router';
+import { CheckSquare, FolderPlus, LayoutGrid, Smartphone } from '@lucide/vue';
 import type { MenuItem } from '../ui/Menu.vue';
 import NodeIcon from '../ui/NodeIcon.vue';
 import { useBreakpoint } from '../ui/useBreakpoint';
@@ -107,6 +107,7 @@ const onKey = (e: KeyboardEvent) => {
 };
 const focusInput = (el: unknown) => (el as HTMLInputElement | null)?.focus();
 const route = useRoute();
+const router = useRouter();
 const createItems = (): MenuItem[] => {
   const pid =
     route.name === 'project' || route.name === 'savedView' ? String(route.params.projectId) : '';
@@ -118,6 +119,12 @@ const createItems = (): MenuItem[] => {
       icon: CheckSquare,
       shortcut: 'c',
       onSelect: () => quickCreate(pid),
+    },
+    {
+      id: 'capture',
+      label: t('capture.menu'),
+      icon: Smartphone,
+      onSelect: () => void router.push('/capture'),
     },
     ...(space
       ? [

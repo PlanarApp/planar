@@ -60,9 +60,34 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
+        // PLNRAPP-934: «Поделиться» → Planar (Android, desktop Chrome/Edge); handled by public/capture-sw.js
+        share_target: {
+          action: '/capture/share',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: {
+            title: 'title',
+            text: 'text',
+            url: 'url',
+            files: [
+              {
+                name: 'files',
+                accept: ['image/*', 'audio/*', 'video/*', 'application/pdf', 'text/plain'],
+              },
+            ],
+          },
+        },
+        shortcuts: [
+          {
+            name: 'Быстрый захват',
+            short_name: 'Захват',
+            url: '/capture',
+            icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
       },
       workbox: {
-        importScripts: ['/push-sw.js'],
+        importScripts: ['/push-sw.js', '/capture-sw.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/(api|sync|ws|files|mcp|collab|f)\//],
       },

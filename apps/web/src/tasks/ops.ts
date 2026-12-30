@@ -35,7 +35,7 @@ export const noDates = (): TaskDates => ({
 });
 
 /** rank of the last task of the project in the status */
-async function lastRank(projectId: string, statusId: string): Promise<string | null> {
+export async function lastRank(projectId: string, statusId: string): Promise<string | null> {
   let max: string | null = null;
   await db
     .table<Row<'tasks'>>('tasks')

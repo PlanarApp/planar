@@ -51,6 +51,7 @@ export { pickModel, resolveConnection, secretOf } from './connections.js';
 export { generateStructured, checkConnection, costOf, type LlmConnection } from './llm.js';
 export { MAX_RESTARTS } from '../shared/index.js';
 export {
+  captureOnly,
   commandContext,
   commandIntent,
   commandPrompt,

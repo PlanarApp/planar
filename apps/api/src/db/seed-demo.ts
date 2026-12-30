@@ -1147,6 +1147,53 @@ async function insertAll(tx: Tx, now: Date) {
         .then(() => writeFile(p, f.bytes))
         .catch(() => {});
     }
+  // PLNRAPP-934: «Flaky e2e test on Safari» came from phone capture — a screenshot shared into Planar is attached to
+  // the task, the history marks the creation «командой»
+  const capTask = tasks.find((t) => t.id === tid('PLT', 8))!;
+  const shot = Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="640"><rect width="360" height="640" fill="#111827"/>' +
+      '<rect x="20" y="80" width="320" height="120" rx="12" fill="#1f2937"/>' +
+      '<text x="36" y="130" font-family="sans-serif" font-size="18" fill="#f87171">e2e: login.spec failed</text>' +
+      '<text x="36" y="164" font-family="sans-serif" font-size="14" fill="#9ca3af">Safari 18 · timeout 30000 ms</text></svg>',
+  );
+  const shotSha = createHash('sha256').update(shot).digest('hex');
+  const capAt = capTask.createdAt as Date;
+  await ins(s.files, [
+    {
+      sha256: shotSha,
+      size: shot.length,
+      mime: 'image/svg+xml',
+      width: 360,
+      height: 640,
+      createdBy: capTask.createdBy,
+      createdAt: capAt,
+    },
+  ]);
+  await ins(s.fileUploads, [{ sha256: shotSha, userId: capTask.createdBy, createdAt: capAt }]);
+  await ins(s.attachments, [
+    {
+      id: uid('capture:shot'),
+      spaceId: capTask.spaceId,
+      taskId: capTask.id,
+      commentId: null,
+      fileSha256: shotSha,
+      name: 'safari-e2e-screenshot.svg',
+      mime: 'image/svg+xml',
+      size: shot.length,
+      width: 360,
+      height: 640,
+      uploadedBy: capTask.createdBy,
+      createdAt: capAt,
+    },
+  ]);
+  if (process.env.DATA_DIR) {
+    const p = filePath(process.env.DATA_DIR, shotSha);
+    await mkdir(dirname(p), { recursive: true })
+      .then(() => writeFile(p, shot))
+      .catch(() => {});
+  }
+  const capCreated = activity.find((a) => a.taskId === capTask.id && a.kind === 'created');
+  if (capCreated) capCreated.via = 'command';
   await ins(
     s.commentReactions,
     comments
