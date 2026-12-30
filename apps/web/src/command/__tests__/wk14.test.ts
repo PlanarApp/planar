@@ -30,6 +30,7 @@ const { queryProviders, useProviderGroups, PROVIDER_DEBOUNCE_MS, PROVIDER_TIMEOU
 const CommandHost = (await import('../CommandHost.vue')).default;
 
 const calls: [string, number][] = [];
+const queried: (string | undefined)[] = [];
 const hit = (i: number) => ({ id: String(i), title: `Страница ${i}`, to: '/doc' });
 registerModules([
   {
@@ -42,6 +43,18 @@ registerModules([
           calls.push([q, limit]);
           return Array.from({ length: 8 }, (_, i) => hit(i));
         },
+      },
+    ],
+  },
+  {
+    // PLNRAPP-932: a command on the palette's text (C-modules v17)
+    id: 'wk14-cmd',
+    commands: [
+      {
+        id: 'q',
+        label: 'Командой',
+        withQuery: true,
+        run: (ctx) => void queried.push(ctx.query),
       },
     ],
   },
@@ -63,7 +76,7 @@ const body = () => document.body.textContent ?? '';
 let w: ReturnType<typeof mount>;
 beforeEach(async () => {
   await reset();
-  await setEnabledModules(['wk14-docs', 'wk14-bad']);
+  await setEnabledModules(['wk14-docs', 'wk14-bad', 'wk14-cmd']);
   calls.length = 0;
   await (router.current as { push: (p: string) => Promise<unknown> }).push('/my');
   w = mount(defineComponent({ components: { CommandHost }, render: () => h(CommandHost) }), {
@@ -160,5 +173,24 @@ describe('wk14: поиск модулей в палитре', () => {
     expect(
       (router.current as { currentRoute: { value: { path: string } } }).currentRoute.value.path,
     ).toBe('/doc');
+  });
+
+  it('PLNRAPP-932: команда с текстом запроса — только при непустом запросе, после всех находок, получает текст', async () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+    await vi.waitFor(() => expect(document.body.querySelector('input')).not.toBeNull(), {
+      timeout: 5000,
+    });
+    expect(body()).not.toContain('Командой');
+    const input = document.body.querySelector('input')!;
+    input.value = 'перенеси мои просроченные на пятницу';
+    input.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect(body()).toContain('Страница 0'), { timeout: 5000 });
+    const options = [...document.body.querySelectorAll('[role=option]')].map((o) => o.textContent);
+    expect(options.at(-1)).toContain('Командой: «перенеси мои просроченные на пятницу»');
+    (
+      document.body.querySelectorAll('[role=option]').item(options.length - 1) as HTMLElement
+    ).click();
+    await flushPromises();
+    expect(queried).toEqual(['перенеси мои просроченные на пятницу']);
   });
 });

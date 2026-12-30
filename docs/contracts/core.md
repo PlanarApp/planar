@@ -21,7 +21,9 @@ The DB schema against this file — `apps/api/test/contract.schema.test.ts` (app
 
 Contract code — `packages/shared/src/contract/` (exported from `packages/shared/src/index.ts`, no Node API): `CONTRACT_VERSIONS`, `contractSchemas`, `entitySchemas`, `ENTITIES`, types `Tx`, `MutatorCtx`, `MutatorDef`, functions `defineMutator`, `createRegistry`, class `MutatorError`, `uuidv7()`.
 
-## C-schema v32
+## C-schema v33
+
+v33 (PLNRAPP-932): `activity.via` (`command` | null) — the record was made by a text command (AI command in the palette); the history shows «командой» — core-schema.md.
 
 v32: `spaces.membersMode` (`inherit` | `custom`, default `custom`; migration 0092) — the members of a space mirror the root space (Workspace) or are its own list — core-schema.md.
 
@@ -170,7 +172,9 @@ Entities — docs/contracts/core-schema.md (part of C-schema v22).
 
 Migrations — drizzle-kit, directory `apps/api/drizzle/`, schema — `apps/api/src/db/schema.ts` (+ module schemas `modules/*/api/schema.ts`, tables prefixed with `<moduleId>_`).
 
-## C-sync v3
+## C-sync v4
+
+v4 (PLNRAPP-932): `POST /sync/push` — `mutations[].via` (optional, `command`): the mutation came from a text command; the server writes it to `activity.via` of the records it makes. The protocol version stays `3`: the field is optional, old clients send nothing.
 
 v3 (PLNRAPP-481): detail entities (`comments`, `commentReactions`) — the client keeps them only for the tasks it holds; protocol version `3`, `held` in bootstrap, `taskId` in pull changes, `POST /sync/tasks` — a snapshot of task details with `cursor`.
 
@@ -464,6 +468,7 @@ The table of names, args and rules — `docs/contracts/core-mutators.md` (part o
 
 ## C-modules v13
 
+v17 (PLNRAPP-932): `CommandDef.withQuery?: boolean` — the command works on the palette's text: shown only with a non-empty query, after every match, as «label: «query»»; `CommandCtx.query?: string`. SDK += `mutateMany(list, {via?: 'command'})` (one replica transaction; `via` → C-sync v4), `formatDue`. Compatible: new optional fields.
 v16 (PLNRAPP-245): `CoreServices.createUser(login, name): Promise<string>` — an active member (`role = member`) without a password: no sign-in until an admin sets one (`PATCH /api/users/:id`); becomes a Workspace member like `POST /api/users`; a taken login → `409 conflict`. Used by import (people from the file).
 v15 (PLNRAPP-202): `FrontendModuleManifest.activity?` — `ActivitySourceDef {id, entity: tasks|chatChannels, load(id): Promise<WorkActivity[]>}`, `WorkActivity {id, itemId, state: running|waiting_human|failed, agent?, actorId?, startedAt, panel?}` — background work of a module (an AI run) for the indicator; SDK += `useActivity(entity, id, projectId?)` — the sources of the modules on in the project, reloaded on replica changes and polled every 3 s while something runs; the task card provides it to the comments and the checklist (`TASK_ACTIVITY`). Compatible: a new optional field.
 v14 (ai4, AIH-4): `FrontendModuleManifest.docPanels?` — `DocPanelDef {id, order?, component: Lazy<{pageId, projectId?}>}`; docs/web `PageView` renders them under the page title (the component decides itself whether the page suits it); SDK += `useExtensions`.

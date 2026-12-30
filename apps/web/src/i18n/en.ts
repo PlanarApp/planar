@@ -1092,6 +1092,7 @@ export default {
       label_removed: 'removed label: {what}',
       merged_into: 'merged the task into {what}',
       merged_from: 'merged into this task: {what}',
+      viaCommand: '{what} · by command',
     },
   },
   list: {

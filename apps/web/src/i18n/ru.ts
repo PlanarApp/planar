@@ -1095,6 +1095,8 @@ export default {
       label_removed: 'убрал(а) метку: {what}',
       merged_into: 'слил(а) задачу в {what}',
       merged_from: 'слил(а) в эту задачу: {what}',
+      // PLNRAPP-932: the record came from a text command
+      viaCommand: '{what} · командой',
     },
   },
   list: {

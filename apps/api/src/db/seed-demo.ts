@@ -1171,6 +1171,17 @@ async function insertAll(tx: Tx, now: Date) {
       changes: { description: [{}, {}] },
       createdAt: at(-2, 14 + k * 0.25),
     });
+  // PLNRAPP-932: a text command from the palette («перенеси на пятницу») — the history marks it «командой»
+  activity.push({
+    id: uid('activity:command:RDM-4'),
+    spaceId: spaceIds[0],
+    taskId: tid('RDM', 3),
+    actorId: uid_.sofia,
+    kind: 'updated',
+    changes: { priority: [3, 2] },
+    via: 'command',
+    createdAt: at(-1, 16),
+  });
   await ins(s.activity, activity);
   const cRanks = generateNKeysBetween(null, null, 8);
   const checks = CHECKLISTS.flatMap(([key, i, items]) =>
